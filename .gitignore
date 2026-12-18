@@ -1,0 +1,9 @@
+/build*/
+/output/
+.DS_Store
+*.user
+*.sqlite*
+*.ini
+*.o
+.vscode/
+.idea/

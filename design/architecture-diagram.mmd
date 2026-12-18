@@ -1,0 +1,86 @@
+flowchart LR
+  subgraph UI["Presentation · Qt Widgets"]
+    MainWindow[MainWindow]
+    Library[NoteLibraryView<br/>tiles · text/tag search]
+    Canvas[NoteCanvasView<br/>ordered nested blocks]
+    Editor[BlockEditorWidget<br/>contentChanged signal]
+    StyleMenu[FloatingStyleMenu<br/>context actions]
+    MainWindow --> Library
+    MainWindow --> Canvas
+    Canvas --> Editor
+    Editor -. selection / context click .-> StyleMenu
+  end
+
+  subgraph APP["Application · use cases"]
+    Controller[NoteController]
+    NoteSvc[NoteService]
+    Autosave[AutosaveCoordinator<br/>Observer · debounce]
+    Commands[CommandHistory<br/>Qt QUndoStack]
+    Search[SearchService<br/>Strategy context]
+    Cmd[IEditorCommand<br/>execute · undo · redo]
+  end
+
+  subgraph DOMAIN["Domain · framework independent"]
+    Note[Note aggregate root]
+    Tree[CompositeBlock → Block tree]
+    Types[Paragraph · Heading · List<br/>Quote · Code · InternalLink]
+    Factory[BlockFactory]
+    Visitor[BlockVisitor<br/>MarkdownExporter · SearchTextExtractor]
+    Strategy[ISearchStrategy<br/>KeywordSearchStrategy]
+  end
+
+  subgraph DATA["Infrastructure · local MVP"]
+    RepoPort[INoteRepository]
+    SqlRepo[SQLiteNoteRepository]
+    IndexPort[IKeywordIndex]
+    FTS[SQLiteFtsIndex / FTS5]
+    DB[(SQLite file)]
+  end
+
+  subgraph FUTURE["Future · not in MVP"]
+    Semantic[SemanticSearchStrategy]
+    Hybrid[HybridSearchStrategy]
+    EmbedPort[IEmbeddingProvider]
+    Local[LocalModelAdapter]
+    Remote[ExternalAIEmbeddingAdapter]
+    VectorPort[IVectorIndex]
+    AI[(External AI API)]
+    Vector[(Vector index)]
+    Semantic -.-> EmbedPort
+    Semantic -.-> VectorPort
+    Hybrid -.-> EmbedPort
+    Hybrid -.-> VectorPort
+    Local -.-> EmbedPort
+    Remote -.-> EmbedPort
+    Remote -. explicit opt-in .-> AI
+    VectorPort -.-> Vector
+  end
+
+  Library --> Controller
+  Canvas --> Controller
+  StyleMenu --> Controller
+  Editor -. Qt signal .-> Autosave
+  Autosave --> NoteSvc
+  Controller --> NoteSvc
+  Controller --> Search
+  Controller --> Commands
+  Commands --> Cmd
+  Cmd --> NoteSvc
+  NoteSvc --> Note
+  NoteSvc --> Factory
+  NoteSvc --> RepoPort
+  Note --> Tree
+  Tree --> Types
+  Tree -. visitor .-> Visitor
+  Search --> Strategy
+  Strategy --> IndexPort
+  Strategy --> RepoPort
+  RepoPort --> SqlRepo
+  SqlRepo --> DB
+  IndexPort --> FTS
+  FTS --> DB
+  Search -. extension .-> Semantic
+  Search -. extension .-> Hybrid
+
+  classDef future fill:#f2f2f3,stroke:#9b9ba1,color:#77777e,stroke-dasharray: 7 5;
+  class Semantic,Hybrid,EmbedPort,Local,Remote,VectorPort,AI,Vector future;

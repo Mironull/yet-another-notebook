@@ -1,0 +1,92 @@
+cmake_minimum_required(VERSION 3.21)
+project(YetAnotherNotebook VERSION 0.3 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+add_compile_options(-Wall -Wextra)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Sql Svg)
+find_package(GTest REQUIRED)
+enable_testing()
+add_library(blocknote_plugin_api INTERFACE)
+target_include_directories(blocknote_plugin_api INTERFACE include)
+target_link_libraries(blocknote_plugin_api INTERFACE Qt6::Core)
+add_library(blocknote_core STATIC
+  src/blocknote/Media.cpp src/blocknote/SampleNotes.cpp src/blocknote/Note.cpp src/blocknote/Services.cpp
+  src/blocknote/Repository.cpp src/blocknote/PluginManager.cpp)
+target_link_libraries(blocknote_core PUBLIC blocknote_plugin_api Qt6::Gui Qt6::Sql Qt6::Svg)
+add_library(line_count MODULE tests/plugins/LineCountPlugin.cpp)
+target_link_libraries(line_count PRIVATE blocknote_plugin_api)
+qt_add_executable(notes-mvp MACOSX_BUNDLE src/main.cpp
+  src/blocknote/MainWindow.cpp src/blocknote/NotesEditor.cpp
+  include/blocknote/NotesEditor.hpp)
+target_link_libraries(notes-mvp PRIVATE blocknote_core Qt6::Widgets)
+set_target_properties(notes-mvp PROPERTIES MACOSX_BUNDLE_BUNDLE_NAME "Yet Another Notebook" MACOSX_BUNDLE_GUI_IDENTIFIER org.blocknote.desktop)
+add_dependencies(notes-mvp line_count)
+add_custom_target(bundle_plugin
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/notes-mvp.app/Contents/Resources/examples"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:line_count>"
+    "${CMAKE_CURRENT_BINARY_DIR}/notes-mvp.app/Contents/Resources/examples/"
+  DEPENDS line_count)
+add_dependencies(notes-mvp bundle_plugin)
+add_executable(blocknote_tests tests/domain_test.cpp tests/storage_test.cpp
+  tests/editor_test.cpp tests/search_test.cpp tests/plugins_test.cpp)
+target_link_libraries(blocknote_tests PRIVATE blocknote_core GTest::gtest_main)
+target_compile_definitions(blocknote_tests PRIVATE LINE_PLUGIN="$<TARGET_FILE:line_count>")
+foreach(fault IN ITEMS wrong_api duplicate_key wrong_interface failed_init)
+  add_library(${fault} MODULE tests/plugins/FaultPlugin.cpp)
+  target_link_libraries(${fault} PRIVATE blocknote_plugin_api)
+  target_compile_definitions(${fault} PRIVATE ${fault})
+  target_compile_definitions(blocknote_tests PRIVATE ${fault}_file="$<TARGET_FILE:${fault}>")
+  add_dependencies(blocknote_tests ${fault})
+endforeach()
+add_dependencies(blocknote_tests line_count)
+add_test(NAME blocknote COMMAND blocknote_tests)
+add_executable(editor_checks tests/widgets_test.cpp tests/media_test.cpp src/blocknote/NotesEditor.cpp
+  include/blocknote/NotesEditor.hpp src/blocknote/MainWindow.cpp)
+target_link_libraries(editor_checks PRIVATE blocknote_core Qt6::Widgets GTest::gtest)
+add_test(NAME editor_checks COMMAND editor_checks)
+set_tests_properties(editor_checks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+set_tests_properties(blocknote PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+file(GLOB LUCIDE RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
+foreach(target IN ITEMS notes-mvp editor_checks)
+  target_sources(${target} PRIVATE src/blocknote/Tags.cpp src/blocknote/Tabs.cpp src/blocknote/Attachments.cpp src/blocknote/Workspace.cpp src/blocknote/Icons.cpp src/blocknote/Theme.cpp)
+  target_link_libraries(${target} PRIVATE Qt6::Svg)
+  qt_add_resources(${target} lucide PREFIX "/" FILES ${LUCIDE} icons/LICENSE)
+endforeach()
+target_compile_definitions(editor_checks PRIVATE LINE_PLUGIN="$<TARGET_FILE:line_count>")
+add_dependencies(editor_checks line_count)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Concurrent)
+find_path(LLAMA_HEADERS llama.h HINTS /opt/homebrew/opt/llama.cpp/include REQUIRED)
+find_path(GGML_HEADERS ggml.h HINTS /opt/homebrew/opt/ggml/include REQUIRED)
+find_library(LLAMA_LIBRARY llama HINTS /opt/homebrew/opt/llama.cpp/lib REQUIRED)
+find_library(GGML_LIBRARY ggml HINTS /opt/homebrew/opt/ggml/lib REQUIRED)
+find_library(GGML_BASE_LIBRARY ggml-base HINTS /opt/homebrew/opt/ggml/lib REQUIRED)
+set(SEMANTIC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/plugins/semantic")
+set(SEMANTIC_RES "${CMAKE_CURRENT_BINARY_DIR}/notes-mvp.app/Contents/Resources/semantic")
+file(SHA256 "${SEMANTIC_DIR}/model.gguf" MODEL_SHA)
+if(NOT MODEL_SHA STREQUAL "0d5a5a0b0ad84faad6357a6145e769b0661f0efbf53acf74598afc34dab454f4")
+  message(FATAL_ERROR "Неверная контрольная сумма E5 Q8")
+endif()
+file(SHA256 "${SEMANTIC_DIR}/tokenizer.json" TOKENIZER_SHA)
+if(NOT TOKENIZER_SHA STREQUAL "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39")
+  message(FATAL_ERROR "Неверная контрольная сумма словаря E5")
+endif()
+add_library(semantic_search MODULE plugins/semantic/SemanticSearchPlugin.cpp)
+target_compile_definitions(semantic_search PRIVATE E5_SHA="${MODEL_SHA}")
+target_include_directories(semantic_search SYSTEM PRIVATE ${LLAMA_HEADERS} ${GGML_HEADERS})
+target_link_libraries(semantic_search PRIVATE blocknote_plugin_api ${LLAMA_LIBRARY} ${GGML_LIBRARY} ${GGML_BASE_LIBRARY})
+add_custom_target(bundle_semantic
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${SEMANTIC_RES}"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SEMANTIC_DIR}/model.gguf" "${SEMANTIC_RES}/model.gguf"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SEMANTIC_DIR}/tokenizer.json" "${SEMANTIC_DIR}/LICENSE.e5" "${SEMANTIC_RES}/"
+  COMMAND /bin/bash "${SEMANTIC_DIR}/bundle.sh" "$<TARGET_FILE:semantic_search>" "${SEMANTIC_RES}"
+  DEPENDS semantic_search VERBATIM)
+foreach(target IN ITEMS notes-mvp editor_checks)
+  target_sources(${target} PRIVATE src/blocknote/SemanticSearch.cpp)
+  target_link_libraries(${target} PRIVATE Qt6::Concurrent)
+  add_dependencies(${target} bundle_semantic)
+endforeach()
+target_compile_definitions(editor_checks PRIVATE SEMANTIC_RES="${SEMANTIC_RES}")
+target_sources(editor_checks PRIVATE tests/semantic_test.cpp)

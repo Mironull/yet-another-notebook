@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#302543" flood-opacity=".11"/></filter><style>.body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.muted{fill:#79747e}.dark{fill:#29262e}</style></defs>
+<rect width="1600" height="1000" fill="#f7f6fa"/><rect x="0" y="0" width="1600" height="76" fill="#fff"/><path d="M0 76H1600" stroke="#eeeaf1"/>
+<g class="body"><text x="70" y="48" font-size="20" fill="#6750a4" font-weight="700">◈  Блокнот</text><text x="1250" y="48" font-size="14" fill="#79747e">Сохранено</text>
+<text x="100" y="133" font-size="15" fill="#6750a4">‹  Все заметки</text><text x="100" y="214" font-size="40" class="dark" font-weight="700">Объектно-ориентированное программирование</text>
+<rect x="100" y="243" width="90" height="31" rx="15" fill="#eee8f8"/><text x="118" y="264" font-size="13" fill="#6750a4">#cpp</text><rect x="201" y="243" width="100" height="31" rx="15" fill="#eee8f8"/><text x="219" y="264" font-size="13" fill="#6750a4">#учёба</text>
+<!-- cells -->
+<rect x="100" y="314" width="1320" height="110" rx="16" fill="#fff" stroke="#eeeaf1"/><text x="127" y="350" font-size="13" fill="#938e98">⠿</text><text x="160" y="359" font-size="27" class="dark" font-weight="700">Полиморфизм в C++</text><text x="160" y="393" font-size="16" fill="#514d57">Полиморфизм позволяет использовать общий интерфейс для объектов разных типов.</text>
+<rect x="100" y="446" width="1320" height="125" rx="16" fill="#fff" stroke="#eeeaf1"/><text x="127" y="482" font-size="13" fill="#938e98">⠿</text><text x="160" y="489" font-size="16" fill="#514d57">Виртуальные методы позволяют выбрать реализацию во время выполнения программы.</text><text x="160" y="521" font-size="16" fill="#514d57">Так код зависит от интерфейса, а не от конкретного класса.</text>
+<!-- selected text -->
+<rect x="160" y="607" width="706" height="125" rx="14" fill="#fff" stroke="#c7b9e2" stroke-width="2"/><text x="127" y="643" font-size="13" fill="#938e98">⠿</text><text x="191" y="659" font-size="16" fill="#514d57">Например, можно создать базовый класс</text><rect x="478" y="641" width="252" height="27" rx="3" fill="#d7c9f2"/><text x="486" y="660" font-size="16" fill="#29262e">«Фигура» и наследников «Круг»</text><text x="738" y="659" font-size="16" fill="#514d57">.</text><text x="191" y="694" font-size="16" fill="#514d57">Каждый наследник реализует площадь по-своему.</text>
+<!-- contextual floating menu -->
+<g filter="url(#shadow)"><rect x="440" y="547" width="506" height="48" rx="14" fill="#29262e"/></g><g class="body" font-size="14" fill="#fff" text-anchor="middle"><text x="472" y="577" font-weight="700">B</text><text x="517" y="577" font-style="italic">I</text><text x="570" y="577">Заголовок</text><path d="M623 558v26" stroke="#57535e"/><text x="656" y="577">• Список</text><text x="746" y="577">❝</text><text x="796" y="577">Ссылка</text><text x="887" y="577">＋ Блок</text></g>
+<rect x="100" y="786" width="210" height="48" rx="24" fill="#f1edfa"/><text x="130" y="816" font-size="15" fill="#6750a4" font-weight="600">＋  Добавить блок</text>
+<text x="100" y="901" font-size="13" fill="#938e98">⌃ ↵  Добавить блок ниже</text>
+</g></svg>

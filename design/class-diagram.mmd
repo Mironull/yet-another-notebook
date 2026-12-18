@@ -1,0 +1,273 @@
+classDiagram
+direction LR
+
+class MainWindow {
+  +showLibrary()
+  +openNote(noteId)
+}
+class QMainWindow
+class QWidget
+class QTextEdit
+class QMenu
+class NoteLibraryView {
+  +renderTiles(notes)
+  +searchRequested(query)
+}
+class NoteCanvasView {
+  +renderBlocks(note)
+  +addBlockRequested(afterId)
+}
+class BlockEditorWidget {
+  +blockId: BlockId
+  +contentChanged(blockId)
+  +styleRequested(style)
+}
+class FloatingStyleMenu {
+  +chooseStyle(style)
+  +requestLink()
+}
+class NoteController {
+  +createNote()
+  +handleBlockAction(command)
+  +runSearch(query)
+}
+class NoteService {
+  +createNote()
+  +loadNote(id)
+  +insertBlock(parent, after)
+  +updateBlock(block)
+  +deleteBlock(id)
+}
+class AutosaveCoordinator {
+  +onContentChanged(blockId)
+  +restartDebounceTimer()
+  +flush(blockId)
+}
+class CommandHistory {
+  +push(command)
+  +undo()
+  +redo()
+}
+class IEditorCommand {
+  <<interface>>
+  +execute()
+  +undo()
+  +redo()
+}
+class InsertBlockCommand {
+  -parentId: BlockId
+  -afterId: BlockId
+  +execute()
+  +undo()
+}
+class ChangeBlockStyleCommand {
+  -blockId: BlockId
+  -oldStyle: BlockStyle
+  -newStyle: BlockStyle
+  +execute()
+  +undo()
+}
+class DeleteBlockCommand {
+  -blockId: BlockId
+  -previousParent: BlockId
+  +execute()
+  +undo()
+}
+class MoveBlockCommand {
+  -blockId: BlockId
+  -oldPosition: int
+  -newPosition: int
+  +execute()
+  +undo()
+}
+class SearchService {
+  +search(query) SearchResult[]
+  +setStrategy(strategy)
+}
+class ISearchStrategy {
+  <<interface>>
+  +execute(query) SearchResult[]
+}
+class KeywordSearchStrategy {
+  +execute(query) SearchResult[]
+}
+class SemanticSearchStrategy {
+  +execute(query) SearchResult[]
+}
+class HybridSearchStrategy {
+  +execute(query) SearchResult[]
+  +reciprocalRankFusion(results)
+}
+class SearchResult {
+  +blockId: BlockId
+  +title: QString
+  +snippet: QString
+  +score: float
+  +tags: QStringList
+}
+
+class Note {
+  <<aggregate root>>
+  +id: NoteId
+  +title: QString
+  +tags: QStringList
+  +root: CompositeBlock
+}
+class Block {
+  <<abstract>>
+  +id: BlockId
+  +parentId: BlockId
+  +position: int
+  +accept(visitor)
+  +updateContent(value)
+}
+class CompositeBlock {
+  +children() Block[]
+  +add(child)
+  +remove(blockId)
+  +move(blockId, position)
+  +find(blockId) Block
+}
+class ParagraphBlock {
+  +text: RichText
+  +accept(visitor)
+}
+class HeadingBlock {
+  +level: int
+  +text: RichText
+  +accept(visitor)
+}
+class ListBlock {
+  +ordered: bool
+  +accept(visitor)
+}
+class QuoteBlock {
+  +accept(visitor)
+}
+class CodeBlock {
+  +language: QString
+  +code: QString
+  +accept(visitor)
+}
+class InternalLinkBlock {
+  +targetNoteId: NoteId
+  +label: QString
+  +accept(visitor)
+}
+class BlockVisitor {
+  <<interface>>
+  +visit(ParagraphBlock)
+  +visit(HeadingBlock)
+  +visit(ListBlock)
+  +visit(CodeBlock)
+  +visit(InternalLinkBlock)
+}
+class MarkdownExporter {
+  +export(note) Markdown
+}
+class SearchTextExtractor {
+  +extract(note) QString
+}
+class BlockFactory {
+  +create(kind, data) Block
+  +restore(serialized) Block
+}
+
+class INoteRepository {
+  <<interface>>
+  +load(noteId) Note
+  +save(note)
+  +remove(noteId)
+}
+class SQLiteNoteRepository {
+  +load(noteId) Note
+  +save(note)
+  +remove(noteId)
+  -transaction()
+}
+class IKeywordIndex {
+  <<interface>>
+  +search(query, tags) SearchResult[]
+  +update(block)
+  +remove(blockId)
+}
+class SQLiteFtsIndex {
+  +search(query) SearchResult[]
+  +rebuild(noteId)
+}
+class IEmbeddingProvider {
+  <<interface>>
+  +embed(texts) Embedding[]
+}
+class LocalModelAdapter {
+  +embed(texts) Embedding[]
+}
+class ExternalAIEmbeddingAdapter {
+  +embed(texts) Embedding[]
+  -encodeRequest(texts) Json
+  -decodeResponse(json) Embedding[]
+}
+class IVectorIndex {
+  <<interface>>
+  +upsert(blockId, vector)
+  +nearest(vector, topK) SearchResult[]
+}
+class VectorIndexAdapter {
+  +upsert(blockId, vector)
+  +nearest(vector, topK) SearchResult[]
+}
+
+MainWindow *-- NoteLibraryView
+MainWindow *-- NoteCanvasView
+QMainWindow <|-- MainWindow
+QWidget <|-- NoteLibraryView
+QWidget <|-- NoteCanvasView
+QTextEdit <|-- BlockEditorWidget
+QMenu <|-- FloatingStyleMenu
+NoteCanvasView *-- "many" BlockEditorWidget
+BlockEditorWidget ..> FloatingStyleMenu : selection / context click
+MainWindow --> NoteController : delegates
+NoteController --> NoteService
+NoteController --> SearchService
+NoteController --> CommandHistory
+BlockEditorWidget ..> AutosaveCoordinator : Qt contentChanged signal
+AutosaveCoordinator --> NoteService : debounce then save
+CommandHistory o-- IEditorCommand : QUndoStack
+IEditorCommand <|.. InsertBlockCommand
+IEditorCommand <|.. ChangeBlockStyleCommand
+IEditorCommand <|.. DeleteBlockCommand
+IEditorCommand <|.. MoveBlockCommand
+InsertBlockCommand --> NoteService : receiver
+ChangeBlockStyleCommand --> NoteService : receiver
+SearchService o-- ISearchStrategy : selected algorithm
+ISearchStrategy <|.. KeywordSearchStrategy
+ISearchStrategy <|.. SemanticSearchStrategy
+ISearchStrategy <|.. HybridSearchStrategy
+KeywordSearchStrategy --> IKeywordIndex
+KeywordSearchStrategy --> INoteRepository
+SearchService --> SearchResult
+Note *-- CompositeBlock : root tree
+Block <|-- CompositeBlock
+CompositeBlock *-- "0..*" Block : children
+Block <|-- ParagraphBlock
+Block <|-- HeadingBlock
+CompositeBlock <|-- ListBlock
+CompositeBlock <|-- QuoteBlock
+Block <|-- CodeBlock
+Block <|-- InternalLinkBlock
+Block ..> BlockVisitor : accept(visitor)
+BlockVisitor <|.. MarkdownExporter
+BlockVisitor <|.. SearchTextExtractor
+BlockFactory ..> Block : creates typed instances
+NoteService --> INoteRepository : depends on abstraction
+INoteRepository <|.. SQLiteNoteRepository
+IKeywordIndex <|.. SQLiteFtsIndex
+SemanticSearchStrategy --> IEmbeddingProvider
+SemanticSearchStrategy --> IVectorIndex
+HybridSearchStrategy --> IEmbeddingProvider
+HybridSearchStrategy --> IVectorIndex
+IEmbeddingProvider <|.. LocalModelAdapter
+IEmbeddingProvider <|.. ExternalAIEmbeddingAdapter
+IVectorIndex <|.. VectorIndexAdapter
+
+note for KeywordSearchStrategy "MVP search strategy. SemanticSearchStrategy, HybridSearchStrategy, embedding adapters and vector index are not implemented yet."
