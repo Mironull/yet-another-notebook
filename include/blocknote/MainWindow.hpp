@@ -13,6 +13,11 @@ class PluginManagerView : public QWidget {
   QString folder;
   QVBoxLayout* rows;
   QLabel* count;
+  void configure(const PluginInfo& info);
+  void prepareEnvironment(const PluginInfo& info);
+  void installPackage(QString source);
+  void dragEnterEvent(QDragEnterEvent*) override;
+  void dropEvent(QDropEvent*) override;
 
  public:
   PluginManagerView(PluginManager&, QString, QWidget*);

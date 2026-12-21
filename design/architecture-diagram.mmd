@@ -1,27 +1,20 @@
 flowchart LR
-  subgraph App["Yet Another Notebook"]
+  subgraph App["Yet Another Notebook · C++ / Qt"]
     UI[MainWindow] --> Manager[PluginManager]
     Manager --> Package[PluginPackage]
+    Manager -->|native| Loader[QPluginLoader]
+    Manager -->|python| Adapter[PythonPluginAdapter]
     UI --> SearchService --> KeywordSearch --> SQLiteNoteRepository
     SQLiteNoteRepository --> Notes[(notes.sqlite)]
-    UI --> Worker[QtConcurrent]
-    Results[QFutureWatcher] --> UI
+    UI -->|ISearchPlugin| Adapter
+    Adapter --> Process[QProcess]
   end
-  subgraph SDK["Plugin SDK"]
-    Life[IPlugin]
-    Settings[IConfigurablePlugin]
-    Index[IIndexedSearchPlugin]
-    Search[ISearchPlugin]
+  subgraph Plugin["SemanticSearch.yanplugin · Python"]
+    Entry[main.py] --> Ranking[ranking.py]
+    Ranking --> Model[embeddings.py]
+    Model --> E5[Sentence Transformers · E5-small]
+    Model --> Qwen[llama-cpp-python · Qwen3-Embedding Q4]
+    Ranking --> Cache[index.py] --> Vectors[(SQLite по моделям)]
   end
-  subgraph Plugin["SemanticSearch.yanplugin"]
-    P[SemanticSearchPlugin] --> Model[EmbeddingModel]
-    Model --> Runtime[llama.cpp]
-    Runtime --> E5[E5-small Q8]
-    Runtime --> Qwen[Qwen3-Embedding-0.6B Q4_K_M]
-    P --> Cache[EmbeddingIndex] --> Vectors[(SQLite по моделям)]
-  end
-  Manager --> Life --> P
-  Manager --> Settings --> P
-  Worker -->|Снимок библиотеки| Index --> P
-  Worker -->|Запрос и кандидаты| Search --> P
-  P -->|Оценки сходства| Results
+  Process -->|JSON-RPC · stdin| Entry
+  Entry -->|JSON-RPC · stdout| Process

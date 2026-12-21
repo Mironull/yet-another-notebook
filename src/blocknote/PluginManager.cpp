@@ -6,6 +6,8 @@
 #include <QSet>
 #include <utility>
 
+#include "blocknote/PluginPackage.hpp"
+
 namespace blocknote {
 namespace {
 const QString kEnabled = "Включён";
@@ -13,7 +15,9 @@ const QString kDisabled = "Выключен";
 const QString kError = "Ошибка";
 const QString kIncompatible = "Несовместим";
 
-QString settingsKey(const QString& id) {
+QString settingsKey(const PluginInfo& info) {
+  QString id = info.id;
+  if (!info.folder.isEmpty()) id += "/" + info.path + "/" + info.version;
   return "enabled/" + QString::fromLatin1(id.toUtf8().toHex());
 }
 
@@ -91,10 +95,12 @@ PluginManager::~PluginManager() {
   for (const auto& id : active_.keys()) {
     context.removeOwner(id);
     stopPlugin(active_.take(id));
+    python_.remove(id);
   }
 }
 
 ISearchPlugin* PluginManager::searchProvider() const {
+  if (!python_.isEmpty()) return python_.first().get();
   for (auto it = active_.cbegin(); it != active_.cend(); ++it)
     if (auto* provider =
             qobject_cast<ISearchPlugin*>(loaders_.value(it.key())->instance()))
@@ -104,6 +110,15 @@ ISearchPlugin* PluginManager::searchProvider() const {
 
 void PluginManager::scan(QString directory) {
   items_.clear();
+  settings_.beginGroup("pending");
+  for (auto key : settings_.childKeys()) {
+    auto path = settings_.value(key).toString();
+    if (!QFileInfo::exists(path) ||
+        (!loaders_.contains(PluginPackage::inspect(path).id) &&
+         PluginPackage::remove(path, directory).isEmpty()))
+      settings_.remove(key);
+  }
+  settings_.endGroup();
   QMap<QString, int> counts;
   const QDir folder(directory);
   if (!directory.isEmpty() && folder.exists()) {
@@ -113,18 +128,10 @@ void PluginManager::scan(QString directory) {
       items_.append(readInfo(file));
       ++counts[items_.last().id];
     }
-  }
-
-  auto bundled =
-      qApp ? QCoreApplication::applicationDirPath() + "/../Resources/semantic"
-           : QString();
-  if (qApp && qApp->property("semanticModel").isValid())
-    bundled =
-        QFileInfo(qApp->property("semanticModel").toString()).absolutePath();
-  const QFileInfo module(bundled + "/libsemantic_search.so");
-  if (!bundled.isEmpty() && module.isFile()) {
-    items_.append(readInfo(module));
-    ++counts[items_.last().id];
+    for (const auto& file : folder.entryInfoList({"*.yanplugin"}, QDir::Dirs)) {
+      items_.append(PluginPackage::inspect(file.absoluteFilePath()));
+      ++counts[items_.last().id];
+    }
   }
   // Проверяем все ID до загрузки первого модуля.
   QSet<QString> available;
@@ -148,11 +155,12 @@ void PluginManager::scan(QString directory) {
     if (!available.contains(id)) {
       context.removeOwner(id);
       stopPlugin(active_.take(id));
+      python_.remove(id);
     }
   }
   for (const auto& info : std::as_const(items_)) {
     if (info.state == kDisabled &&
-        settings_.value(settingsKey(info.id), false).toBool()) {
+        settings_.value(settingsKey(info), false).toBool()) {
       enable(info.id);
     }
   }
@@ -162,30 +170,27 @@ bool PluginManager::enable(QString id) {
   if (active_.contains(id)) return true;
   for (auto& info : items_) {
     if (info.id != id || info.state != kDisabled) continue;
-    auto loader = loaders_.value(id);
-    if (!loader) loader = std::make_shared<QPluginLoader>(info.path);
-    QObject* instance = loader->instance();
-    auto* plugin = qobject_cast<IPlugin*>(instance);
-    if (!plugin) {
-      info.state = kError;
-      info.error = instance ? QString("Модуль не реализует IPlugin")
-                            : loader->errorString();
-      return false;
-    }
-    loaders_.insert(id, loader);
-    if (info.id == "org.blocknote.semantic") {
-      auto folder = QFileInfo(info.path).absoluteDir();
-      for (auto file : {"model.gguf", "tokenizer.json"}) {
-        if (!QFileInfo(folder.filePath(file)).isReadable()) {
-          info.state = kError;
-          info.error =
-              QString("Отсутствует файл модели %1. Переустановите приложение.")
-                  .arg(file);
-          return false;
-        }
+    std::shared_ptr<PythonPluginAdapter> adapter;
+    IPlugin* plugin = nullptr;
+    if (info.type == "python") {
+      auto data = dataDir(id);
+      if (!QFileInfo::exists(data + "/venv/.ready")) return false;
+      adapter = std::make_shared<PythonPluginAdapter>(data + "/venv/bin/python",
+                                                      info.path, data);
+      plugin = adapter.get();
+    } else {
+      auto loader = loaders_.value(id);
+      if (!loader) loader = std::make_shared<QPluginLoader>(info.path);
+      QObject* instance = loader->instance();
+      plugin = qobject_cast<IPlugin*>(instance);
+      if (!plugin) {
+        info.state = kError;
+        info.error = instance ? QString("Модуль не реализует IPlugin")
+                              : loader->errorString();
+        return false;
       }
+      loaders_.insert(id, loader);
     }
-
     // Публикуем новый набор действий только после успешной регистрации.
     PluginContext pending;
     pending.actions_ = context.actions_;
@@ -207,9 +212,10 @@ bool PluginManager::enable(QString id) {
       return false;
     }
     context.actions_ = pending.actions_;
+    if (adapter) python_.insert(id, adapter);
     active_.insert(id, plugin);
     info.state = kEnabled;
-    settings_.setValue(settingsKey(id), true);
+    settings_.setValue(settingsKey(info), true);
     settings_.sync();
     return true;
   }
@@ -221,11 +227,28 @@ bool PluginManager::disable(QString id) {
     if (info.id != id || !info.error.isEmpty()) continue;
     context.removeOwner(id);
     if (auto* plugin = active_.take(id)) stopPlugin(plugin);
+    python_.remove(id);
     info.state = kDisabled;
-    settings_.setValue(settingsKey(id), false);
+    settings_.setValue(settingsKey(info), false);
     settings_.sync();
     return true;
   }
   return false;
+}
+QString PluginManager::dataDir(QString id) const {
+  return QFileInfo(settings_.fileName()).absolutePath() + "/plugin-data/" + id;
+}
+QString PluginManager::uninstall(const PluginInfo& info, QString directory) {
+  if (info.folder.isEmpty()) return "Выберите пакет";
+  if (info.error.isEmpty()) disable(info.id);
+  settings_.remove(settingsKey(info));
+  if (loaders_.contains(info.id)) {
+    settings_.setValue(
+        "pending/" + QString::fromLatin1(info.folder.toUtf8().toHex()),
+        info.folder);
+    settings_.sync();
+    return "Пакет будет удалён при следующем запуске";
+  }
+  return PluginPackage::remove(info.folder, directory);
 }
 }  // namespace blocknote

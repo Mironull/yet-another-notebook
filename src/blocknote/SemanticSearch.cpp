@@ -35,24 +35,39 @@ void MainWindow::startRanking() {
   if (!provider || !semantic->isChecked() || pages->currentWidget() != library)
     return;
   const auto text = semantic->property("request").toString();
-  QStringList input;
+  QStringList input, ids;
+  QJsonObject blocks;
+  QMap<Id, Hit> candidates;
+  for (const auto& hit : hits) candidates.insert(hit.id, hit);
   passages.clear();
-  for (const auto& hit : hits) {
-    auto note = repo.load(hit.id);
-    if (!note) {
-      searchMessage = repo.error;
-      hits.clear();
-      drawCards();
-      return;
-    }
+  auto notes = repo.list();
+  if (!repo.error.isEmpty()) {
+    searchMessage = repo.error;
+    hits.clear();
+    drawCards();
+    return;
+  }
+  auto* adapter = dynamic_cast<PythonPluginAdapter*>(provider);
+  for (const auto& note : notes) {
+    auto root = note->root.id;
+    bool candidate = candidates.contains(root);
+    if (!candidate && !adapter) continue;
+    auto hit = candidates.value(root);
+    bool empty = true;
     auto add = [&](Id id, QString body) {
+      empty = false;
+      auto key = QString::number(root) + ":" + QString::number(id);
+      auto value = note->root.title.simplified() + '\n' + body;
+      if (adapter) blocks.insert(key, value);
+      if (!candidate) return;
+      ids << key;
       Hit passage = hit;
       passage.block = id;
       passage.snippet = body.simplified().left(150);
       passages.append(passage);
-      input << hit.title.simplified() + '\n' + body;
+      input << value;
     };
-    int before = input.size();
+
     std::function<void(const CompositeBlock&)> visit =
         [&](const CompositeBlock& group) {
           for (const auto& item : group.children) {
@@ -67,11 +82,13 @@ void MainWindow::startRanking() {
           }
         };
     visit(note->root);
-    if (input.size() == before) add(0, {});
+    if (empty) add(0, {});
   }
   runningRevision = revision;
-  ranking.setFuture(QtConcurrent::run([provider, text, input]() -> RankResult {
+  ranking.setFuture(QtConcurrent::run([provider, text, input, adapter, blocks,
+                                       ids]() -> RankResult {
     try {
+      if (adapter) return adapter->indexedRank(text, blocks, ids);
       return provider->rank(text, input);
     } catch (...) {
       return {{}, "Ошибка плагина поиска. Переключитесь на поиск по словам."};

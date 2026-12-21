@@ -1,6 +1,10 @@
 #include "blocknote/MainWindow.hpp"
 
+#include <QDropEvent>
+#include <QMimeData>
+
 #include "blocknote/Icons.hpp"
+#include "blocknote/PluginPackage.hpp"
 #include "blocknote/SampleNotes.hpp"
 namespace blocknote {
 namespace {
@@ -102,11 +106,19 @@ PluginManagerView::PluginManagerView(PluginManager& m, QString dir,
   auto* root = new QVBoxLayout(this);
   root->setContentsMargins(60, 35, 60, 40);
   auto* line = new QHBoxLayout;
-  line->addWidget(label("Установленные плагины", "heading"));
+  setAcceptDrops(true);
+  root->addWidget(label("Установленные плагины", "heading"));
+  auto* install = button("Установить пакет", "primary");
+  line->addWidget(install);
+  connect(install, &QPushButton::clicked, this, [this] {
+    installPackage(QFileDialog::getExistingDirectory(
+        this, "Выберите папку .yanplugin", {},
+        QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog));
+  });
   line->addStretch();
   auto* open = button("Открыть папку");
   auto* demo = button("Установить пример", "soft");
-  auto* update = button("Обновить", "primary");
+  auto* update = button("Обновить", "soft");
   for (auto* b : {open, demo, update}) line->addWidget(b);
   root->addLayout(line);
   count = label("", "muted");
@@ -137,6 +149,23 @@ PluginManagerView::PluginManagerView(PluginManager& m, QString dir,
     refresh();
   });
 }
+void PluginManagerView::installPackage(QString source) {
+  if (source.isEmpty()) return;
+  auto error = PluginPackage::install(source, folder);
+  if (!error.isEmpty()) QMessageBox::warning(this, "Установка", error);
+  refresh();
+}
+void PluginManagerView::dragEnterEvent(QDragEnterEvent* event) {
+  auto urls = event->mimeData()->urls();
+  if (urls.size() == 1 && urls.first().toLocalFile().endsWith(".yanplugin"))
+    event->acceptProposedAction();
+}
+void PluginManagerView::dropEvent(QDropEvent* event) {
+  auto urls = event->mimeData()->urls();
+  if (urls.size() != 1) return;
+  event->acceptProposedAction();
+  installPackage(urls.first().toLocalFile());
+}
 void PluginManagerView::refresh() {
   manager.scan(folder);
   render();
@@ -165,9 +194,9 @@ void PluginManagerView::render() {
               "strong"));
     auto* desc = label(
         info.error.isEmpty()
-            ? (info.id == "org.blocknote.semantic"
-                   ? QString("Локальная модель E5 · Работает без интернета")
-                   : info.id)
+            ? (info.folder.isEmpty()
+                   ? info.id
+                   : info.description + " · " + info.author + " · " + info.type)
             : info.error + "  ·  " + info.path,
         "muted");
     desc->setWordWrap(true);
@@ -176,11 +205,41 @@ void PluginManagerView::render() {
     line->addWidget(label(info.version.isEmpty() ? "—" : info.version));
     line->addSpacing(20);
     line->addWidget(label(info.state, on ? "ok" : "muted"));
-    auto* toggle = button(on ? "Отключить" : "Включить", "soft");
+    bool prepare =
+        info.type == "python" && info.error.isEmpty() &&
+        !QFileInfo::exists(manager.dataDir(info.id) + "/venv/.ready");
+    if (on && info.type == "python") {
+      auto* settings = button("Настройки", "soft");
+      line->addWidget(settings);
+      connect(settings, &QPushButton::clicked, this,
+              [this, info] { configure(info); });
+    }
+    if (!info.folder.isEmpty()) {
+      auto* remove = button("Удалить", "soft");
+      line->addWidget(remove);
+      connect(remove, &QPushButton::clicked, this, [this, info] {
+        if (QMessageBox::question(this, "Удалить пакет?",
+                                  "Модели, окружение и данные плагина "
+                                  "останутся на диске. Продолжить?") !=
+            QMessageBox::Yes)
+          return;
+        auto error = manager.uninstall(info, folder);
+        if (!error.isEmpty()) QMessageBox::information(this, "Удаление", error);
+        refresh();
+      });
+    }
+    auto* toggle = button(prepare ? "Подготовить"
+                          : on    ? "Отключить"
+                                  : "Включить",
+                          "soft");
     toggle->setEnabled(on || info.state == "Выключен");
     line->addWidget(toggle);
-    connect(toggle, &QPushButton::clicked, this,
-            [this, info, on] { setEnabledForPlugin(info.id, !on); });
+    connect(toggle, &QPushButton::clicked, this, [this, info, on, prepare] {
+      if (prepare)
+        prepareEnvironment(info);
+      else
+        setEnabledForPlugin(info.id, !on);
+    });
     rows->addWidget(box);
   }
   count->setText(
@@ -225,7 +284,7 @@ MainWindow::MainWindow(QString directory)
   semantic = button("По смыслу");
   semantic->setObjectName("semanticSearch");
   semantic->setCheckable(true);
-  semantic->setToolTip("Локальный поиск по смыслу · E5");
+  semantic->setToolTip("Локальный поиск по смыслу");
   top->addWidget(semantic);
   updateProvider();
   debounce.setSingleShot(true);

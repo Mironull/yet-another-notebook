@@ -5,10 +5,12 @@
 #include <memory>
 
 #include "blocknote/PluginApi.hpp"
+#include "blocknote/PythonPluginAdapter.hpp"
 namespace blocknote {
 struct PluginInfo {
   QString path, id, name, version, state, error;
   int apiVersion = 0;
+  QString type = "native", folder, author, description;
 };
 struct Action {
   QString owner, localId, label;
@@ -35,9 +37,18 @@ class PluginManager {
   QVector<PluginInfo> items_;
   QMap<QString, std::shared_ptr<QPluginLoader>> loaders_;
   QMap<QString, IPlugin*> active_;
+  QMap<QString, std::shared_ptr<PythonPluginAdapter>> python_;
 
  public:
   ISearchPlugin* searchProvider() const;
+  QString dataDir(QString id) const;
+  std::shared_ptr<PythonPluginAdapter> retainAdapter(const QString& id) const {
+    return python_.value(id);
+  }
+  PythonPluginAdapter* adapter(QString id) const {
+    return python_.value(id).get();
+  }
+  QString uninstall(const PluginInfo& info, QString directory);
   PluginContext context;
   explicit PluginManager(QString settingsPath)
       : settings_(settingsPath, QSettings::IniFormat) {}

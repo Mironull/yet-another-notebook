@@ -1,17 +1,51 @@
 #include <gtest/gtest.h>
 
 #include "blocknote/MainWindow.hpp"
+#include "blocknote/PluginPackage.hpp"
 #include "blocknote/SampleNotes.hpp"
 namespace blocknote {
 namespace {
-struct ModelPath {
-  ModelPath() {
-    qApp->setProperty("semanticModel", QString(SEMANTIC_RES "/model.gguf"));
-  }
-  ~ModelPath() {
-    qApp->setProperty("semanticModel", QVariant());
-  }
-};
+void setup(const QTemporaryDir& dir) {
+  auto folder = dir.filePath("plugins/Search.yanplugin");
+  ASSERT_TRUE(QDir().mkpath(folder));
+  QFile manifest(folder + "/manifest.json");
+  ASSERT_TRUE(manifest.open(QIODevice::WriteOnly));
+  manifest.write(R"({
+  "id": "org.blocknote.semantic",
+  "name": "Поиск по смыслу",
+  "type": "python",
+  "entrypoint": "main.py",
+  "author": "mironull",
+  "description": "Локальные модели E5 и Qwen · Индекс SQLite",
+  "version": "2.0.0",
+  "apiVersion": 1,
+  "capabilities": ["search"],
+  "platforms": ["macos-arm64"]
+}
+)");
+  manifest.close();
+  QFile entry(folder + "/main.py");
+  ASSERT_TRUE(entry.open(QIODevice::WriteOnly));
+  entry.write(R"(import json,sys,time
+for line in sys.stdin:
+ r=json.loads(line)
+ p=r['params']
+ if r['method']=='slow': time.sleep(5)
+ if r['method']=='bad': r['id']+=1
+ scores=[0.95 if 'Умные указатели' in p['blocks'][i] else 0.5 for i in p.get('ids',[])]
+ print(json.dumps(dict(jsonrpc='2.0',id=r['id'],result=dict(scores=scores))),flush=True)
+)");
+}
+void environment(PluginManager& manager) {
+  auto venv = manager.dataDir("org.blocknote.semantic") + "/venv";
+  ASSERT_TRUE(QDir().mkpath(venv + "/bin"));
+  QFile wrapper(venv + "/bin/python");
+  ASSERT_TRUE(wrapper.open(QIODevice::WriteOnly));
+  wrapper.write("#!/bin/sh\nexec /usr/bin/python3 \"$@\"\n");
+  wrapper.close();
+  ASSERT_TRUE(wrapper.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+  ASSERT_TRUE(QFile(venv + "/.ready").open(QIODevice::WriteOnly));
+}
 const QString kId = "org.blocknote.semantic";
 }  // namespace
 TEST(Semantic, Percent) {
@@ -20,30 +54,81 @@ TEST(Semantic, Percent) {
   EXPECT_EQ(similarityPercent(-0.25f), QStringLiteral("-25,0\u00a0%"));
   EXPECT_EQ(similarityPercent(1.00001f), QStringLiteral("100,0\u00a0%"));
 }
-TEST(Semantic, RussianRanking) {
-  ModelPath path;
+TEST(Semantic, InvalidManifest) {
   QTemporaryDir dir;
+  setup(dir);
+  auto package = dir.filePath("plugins/Search.yanplugin");
+  QFile file(package + "/manifest.json");
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  auto original = file.readAll();
+  file.close();
+  for (auto invalid :
+       {QByteArray("{"), QByteArray(original).replace("macos-arm64", "other"),
+        QByteArray(original).replace("main.py", "../main.py"),
+        QByteArray(original).replace(": 1,", ": 4,")}) {
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write(invalid);
+    file.close();
+    EXPECT_FALSE(PluginPackage::inspect(package).error.isEmpty());
+  }
+}
+TEST(Semantic, Package) {
+  QTemporaryDir dir;
+  setup(dir);
+  auto source = dir.filePath("plugins/Search.yanplugin");
+  auto dest = dir.filePath("installed");
+  EXPECT_TRUE(PluginPackage::install(source, dest).isEmpty());
+  EXPECT_FALSE(PluginPackage::install(source, dest).isEmpty());
+  EXPECT_FALSE(PluginPackage::remove(source, dest).isEmpty());
   PluginManager manager(dir.filePath("plugins.ini"));
-  manager.scan(dir.path());
-  ASSERT_TRUE(manager.enable(kId))
-      << manager.installed().first().error.toStdString();
-  auto* provider = manager.searchProvider();
-  ASSERT_TRUE(provider);
-  QStringList texts = {"Путешествие\nБилеты на поезд и бронирование гостиницы",
-                       "Спорт\nПробежка в парке и утренняя гимнастика"};
-  auto result = provider->rank("где переночевать в поездке", texts);
-  ASSERT_EQ(result.scores.size(), 2) << result.error.toStdString();
-  EXPECT_GT(result.scores[0], result.scores[1]);
-  texts[0] = QString("спорт ").repeated(700) +
-             "Поездка в другой город, жильё, бронирование отеля";
-  auto second = provider->rank("как снять номер в гостинице", texts);
-  ASSERT_EQ(second.scores.size(), 2) << second.error.toStdString();
-  EXPECT_GT(second.scores[0], second.scores[1]);
+  manager.scan(dest);
+  EXPECT_FALSE(manager.enable(kId));
+  environment(manager);
+  ASSERT_TRUE(manager.enable(kId));
+  auto* adapter = manager.adapter(kId);
+  EXPECT_TRUE(adapter->request("bad").contains("error"));
+  EXPECT_TRUE(adapter->request("slow", {}, 100).contains("error"));
+  EXPECT_FALSE(adapter->request("status").contains("error"));
   EXPECT_TRUE(manager.disable(kId));
   EXPECT_FALSE(manager.searchProvider());
+  ASSERT_TRUE(manager.enable(kId));
+  EXPECT_TRUE(manager.uninstall(manager.installed().first(), dest).isEmpty());
+  EXPECT_TRUE(QFileInfo::exists(manager.dataDir(kId) + "/venv/.ready"));
+  ASSERT_TRUE(QFile::link(source + "/main.py", source + "/link"));
+  EXPECT_FALSE(PluginPackage::install(source, dest).isEmpty());
+}
+TEST(Semantic, RussianRanking) {
+  auto root = qEnvironmentVariable("YAN_SEARCH_BUILD");
+  if (root.isEmpty()) GTEST_SKIP() << "YAN_SEARCH_BUILD";
+  QTemporaryDir dir;
+  auto dest = dir.filePath("plugins");
+  auto error = PluginPackage::install(root + "/SemanticSearch.yanplugin", dest);
+  ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+  PluginManager manager(dir.filePath("plugins.ini"));
+  manager.scan(dest);
+  auto data = manager.dataDir(kId);
+  QDir().mkpath(data);
+  ASSERT_TRUE(QFile::link(root + "/venv", data + "/venv"));
+  ASSERT_TRUE(manager.enable(kId));
+  auto* adapter = manager.adapter(kId);
+  for (auto model : QStringList{"e5", "qwen"}) {
+    auto path = root + "/models/" + (model == "e5" ? "e5" : "qwen.gguf");
+    auto result = adapter->request("selectModel",
+                                   {{"model", model}, {"path", path}}, 120000);
+    ASSERT_FALSE(result.contains("error"))
+        << result["error"].toString().toStdString();
+    QJsonObject blocks{{"1", "Билеты на поезд и бронирование гостиницы"},
+                       {"2", "Пробежка в парке и утренняя гимнастика"}};
+    auto rank =
+        adapter->indexedRank("где переночевать в поездке", blocks, {"1", "2"});
+    ASSERT_EQ(rank.scores.size(), 2) << rank.error.toStdString();
+    EXPECT_GT(rank.scores[0], rank.scores[1]);
+    EXPECT_EQ(adapter->indexedRank("спорт", blocks, {"2"}).scores.size(), 1);
+    EXPECT_EQ(adapter->request("status")["count"].toInt(), 2);
+    EXPECT_EQ(adapter->request("rebuild")["count"].toInt(-1), 0);
+  }
 }
 TEST(Semantic, Library) {
-  ModelPath path;
   QTemporaryDir dir;
   {
     SQLiteNoteRepository repo;
@@ -52,8 +137,27 @@ TEST(Semantic, Library) {
   }
   {
     PluginManager manager(dir.filePath("plugins.ini"));
-    manager.scan(dir.path());
+    auto root = qEnvironmentVariable("YAN_SEARCH_BUILD");
+    if (root.isEmpty()) {
+      setup(dir);
+      environment(manager);
+    } else {
+      ASSERT_TRUE(PluginPackage::install(root + "/SemanticSearch.yanplugin",
+                                         dir.filePath("plugins"))
+                      .isEmpty());
+      auto data = manager.dataDir(kId);
+      QDir().mkpath(data);
+      ASSERT_TRUE(QFile::link(root + "/venv", data + "/venv"));
+    }
+    manager.scan(dir.filePath("plugins"));
     ASSERT_TRUE(manager.enable(kId));
+    if (!root.isEmpty()) {
+      auto result = manager.adapter(kId)->request(
+          "selectModel", {{"model", "e5"}, {"path", root + "/models/e5"}},
+          120000);
+      ASSERT_FALSE(result.contains("error"))
+          << result["error"].toString().toStdString();
+    }
   }
   MainWindow w(dir.path());
   w.show();
@@ -67,7 +171,7 @@ TEST(Semantic, Library) {
   QElapsedTimer time;
   time.start();
   QStringList titles;
-  while (time.elapsed() < 15000 && titles.isEmpty()) {
+  while (time.elapsed() < 60000 && titles.isEmpty()) {
     QApplication::processEvents();
     for (auto* b : w.findChildren<QPushButton*>("tile"))
       if (b->isVisible()) titles << b->accessibleName();
@@ -156,25 +260,5 @@ TEST(Semantic, Library) {
   w.showLibrary();
   QApplication::processEvents();
   w.close();
-}
-TEST(Semantic, DamagedModel) {
-  ModelPath path;
-  QTemporaryDir dir;
-  PluginManager manager(dir.filePath("plugins.ini"));
-  manager.scan(dir.path());
-  QFile bad(dir.filePath("model.gguf"));
-  ASSERT_TRUE(bad.open(QIODevice::WriteOnly));
-  bad.write("invalid");
-  bad.close();
-  ASSERT_TRUE(QFile::copy(SEMANTIC_RES "/tokenizer.json",
-                          dir.filePath("tokenizer.json")));
-  qApp->setProperty("semanticModel", bad.fileName());
-  ASSERT_TRUE(manager.enable(kId));
-  auto* provider = manager.searchProvider();
-  ASSERT_TRUE(provider);
-  auto result = provider->rank("память", {"указатели"});
-  EXPECT_FALSE(result.error.isEmpty());
-  EXPECT_TRUE(result.scores.isEmpty());
-  EXPECT_TRUE(manager.disable(kId));
 }
 }  // namespace blocknote

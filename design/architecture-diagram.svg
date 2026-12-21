@@ -8,11 +8,11 @@
 <g font-size="26" font-weight="bold">
 <text x="80" y="163" fill="#23559a">Приложение</text>
 <text x="640" y="163" fill="#425575">Plugin SDK</text>
-<text x="948" y="163" fill="#11645e">Поисковый плагин</text>
+<text x="948" y="163" fill="#11645e">Поиск на Python</text>
 </g>
 <g font-size="20" fill="#526a82">
 <text x="80" y="198">yet-another-notebook</text>
-<text x="640" y="198">YAN::PluginSDK</text>
+<text x="640" y="198">C++ и JSON-RPC</text>
 <text x="948" y="198">yan-semantic-search</text>
 </g>
 <g fill="white">
@@ -32,36 +32,36 @@
 <text x="101" y="832">SQLiteNoteRepository</text>
 <text x="971" y="270">SemanticSearch.yanplugin</text>
 <text x="971" y="450">SemanticSearchPlugin</text>
-<text x="971" y="666">EmbeddingModel · llama.cpp</text>
+<text x="971" y="666">EmbeddingModel</text>
 <text x="971" y="832">EmbeddingIndex · SQLite</text>
 </g>
 <g font-size="21" fill="#405975">
-<text x="101" y="305">Установка и проверка пакета</text>
-<text x="101" y="333">Включение, настройка и удаление</text>
+<text x="101" y="305">native → QPluginLoader</text>
+<text x="101" y="333">python → PythonPluginAdapter</text>
 <text x="101" y="487">Библиотека и блочный редактор</text>
 <text x="101" y="517">Фильтры, вкладки и сортировка</text>
 <text x="101" y="547">Вывод результатов поиска</text>
 <text x="101" y="705">Поиск по словам и тегам</text>
 <text x="101" y="871">Заметки, блоки и теги в notes.sqlite</text>
-<text x="971" y="305">manifest.json · plugin.dylib · lib/</text>
-<text x="971" y="333">Настройки и выбор локальной модели</text>
+<text x="971" y="305">manifest.json · main.py · requirements.txt</text>
+<text x="971" y="333">Отдельное окружение Python</text>
 <text x="971" y="487">Обновление изменённых фрагментов</text>
 <text x="971" y="517">Сравнение векторов с запросом</text>
 <text x="971" y="547">Оценки сходства для каждого блока</text>
-<text x="971" y="705">E5-small Q8 или Qwen3-Embedding Q4</text>
+<text x="971" y="705">E5-small или Qwen3-Embedding Q4</text>
 <text x="971" y="871">Локальный индекс для каждой модели</text>
 </g>
 <g text-anchor="middle" font-size="19" fill="#425575">
 <text x="750" y="258">IPlugin</text>
-<text x="750" y="286">IConfigurablePlugin</text>
-<text x="750" y="340">Загрузка и настройка</text>
-<text x="750" y="440">IIndexedSearchPlugin</text>
-<text x="750" y="468">ISearchPlugin</text>
+<text x="750" y="286">QProcess</text>
+<text x="750" y="340">Запуск и настройка</text>
+<text x="750" y="440">ISearchPlugin</text>
+<text x="750" y="468">JSON-RPC 2.0</text>
 <text x="750" y="523">Запрос и блоки</text>
 <text x="750" y="602">Оценки сходства</text>
 <text x="750" y="756" font-weight="bold">Общие интерфейсы</text>
-<text x="750" y="788">Оба проекта используют</text>
-<text x="750" y="815">заголовки SDK.</text>
+<text x="750" y="788">Запросы через stdin,</text>
+<text x="750" y="815">ответы через stdout.</text>
 <text x="750" y="857">Модели устанавливаются</text>
 <text x="750" y="884">отдельно от приложения.</text>
 </g>
