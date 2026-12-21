@@ -1,1 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1050" font-family="Arial"><rect width="1500" height="1050" fill="#f4f7fb"/><text x="54" y="60" font-size="36" fill="#162d49" font-weight="700">Blocknote  /  Архитектура приложения</text><text x="55" y="97" font-size="19" fill="#233751" font-weight="400">Целевой проект для macOS     •     C++23  /  Qt 6  /  SQLite</text><text x="55" y="154" font-size="16" fill="#2758a7" font-weight="700">01    ЗАМЕТКИ И ПОИСК</text><text x="966" y="154" font-size="16" fill="#00756e" font-weight="700">02    ПОДДЕРЖКА ПЛАГИНОВ</text><rect x="54" y="180" width="804" height="107" rx="16" fill="white" stroke="#bdcfe5" stroke-width="1.6" /><text x="76" y="213" font-size="21" fill="#2758a7" font-weight="700">Интерфейс Qt Widgets</text><text x="76" y="245" font-size="17" fill="#233751" font-weight="400">MainWindow   /   Библиотека   /   Редактор ячеек   /   Меню стилей</text><text x="76" y="274" font-size="16" fill="#50647c" font-weight="400">Передаёт действия контроллеру и показывает результат</text><rect x="54" y="345" width="804" height="120" rx="16" fill="white" stroke="#bdcfe5" stroke-width="1.6" /><text x="76" y="378" font-size="21" fill="#2758a7" font-weight="700">NoteController</text><text x="76" y="410" font-size="17" fill="#233751" font-weight="400">Открывает заметки, направляет команды и запросы поиска</text><text x="76" y="439" font-size="16" fill="#50647c" font-weight="400">AutosaveCoordinator запускает сохранение после паузы в наборе</text><rect x="54" y="527" width="385" height="123" rx="16" fill="white" stroke="#bdcfe5" stroke-width="1.6" /><text x="76" y="560" font-size="21" fill="#2758a7" font-weight="700">NoteService  /  Note</text><text x="76" y="592" font-size="17" fill="#233751" font-weight="400">Меняет дерево блоков и порядок</text><text x="76" y="621" font-size="16" fill="#50647c" font-weight="400">QUndoStack хранит историю команд</text><rect x="473" y="527" width="385" height="123" rx="16" fill="white" stroke="#bdcfe5" stroke-width="1.6" /><text x="495" y="560" font-size="21" fill="#2758a7" font-weight="700">SearchService</text><text x="495" y="592" font-size="17" fill="#233751" font-weight="400">Слова и теги по всем уровням</text><text x="495" y="621" font-size="16" fill="#50647c" font-weight="400">ISearchStrategy → KeywordSearch</text><rect x="54" y="710" width="804" height="113" rx="16" fill="white" stroke="#bdcfe5" stroke-width="1.6" /><text x="76" y="743" font-size="21" fill="#2758a7" font-weight="700">INoteRepository  →  SQLiteNoteRepository</text><text x="76" y="775" font-size="17" fill="#233751" font-weight="400">Загрузка дерева, получение данных для поиска и запись заметки</text><text x="76" y="804" font-size="16" fill="#50647c" font-weight="400">Одна транзакция сохраняет содержимое, связи и порядок блоков</text><rect x="54" y="872" width="804" height="86" rx="16" fill="white" stroke="#bdcfe5" stroke-width="1.6" /><text x="76" y="905" font-size="21" fill="#2758a7" font-weight="700">notes.sqlite</text><text x="76" y="937" font-size="17" fill="#233751" font-weight="400">Таблица blocks   /   id, parent_id, sort_order, kind, title, markdown, tags</text><rect x="966" y="180" width="480" height="107" rx="16" fill="#e5f6f2" stroke="#00756e" stroke-width="1.6" /><text x="988" y="213" font-size="21" fill="#00756e" font-weight="700">PluginManagerView  /  Установленные</text><text x="988" y="245" font-size="17" fill="#233751" font-weight="400">Название, версия, состояние и причина ошибки</text><text x="988" y="274" font-size="16" fill="#50647c" font-weight="400">Обновить список, включить или отключить</text><rect x="966" y="345" width="480" height="120" rx="16" fill="#e5f6f2" stroke="#00756e" stroke-width="1.6" /><text x="988" y="378" font-size="21" fill="#00756e" font-weight="700">PluginManager  /  QPluginLoader</text><text x="988" y="410" font-size="17" fill="#233751" font-weight="400">scan()   /   installed()   /   enable()   /   disable()</text><text x="988" y="439" font-size="16" fill="#50647c" font-weight="400">Читает метаданные и управляет загрузкой</text><rect x="966" y="527" width="480" height="123" rx="16" fill="#e5f6f2" stroke="#00756e" stroke-width="1.6" /><text x="988" y="560" font-size="21" fill="#00756e" font-weight="700">PluginContext  /  IPlugin</text><text x="988" y="592" font-size="17" fill="#233751" font-weight="400">Реестр действий и интерфейс модуля</text><text x="988" y="621" font-size="16" fill="#50647c" font-weight="400">initialize(context)   /   invoke()   /   shutdown()</text><rect x="966" y="710" width="480" height="113" rx="16" fill="#edf0f4" stroke="#697586" stroke-width="1.6" stroke-dasharray="8 6" opacity=".75"/><text x="988" y="743" font-size="21" fill="#697586" font-weight="700">1. ИИ-поиск  ·  после MVP</text><text x="988" y="775" font-size="17" fill="#697586" font-weight="400">Регистрация поисковой стратегии</text><text x="988" y="804" font-size="16" fill="#697586" font-weight="400">Семантический поиск через внешний API</text><rect x="966" y="872" width="480" height="86" rx="16" fill="#edf0f4" stroke="#697586" stroke-width="1.6" stroke-dasharray="8 6" opacity=".75"/><text x="988" y="905" font-size="21" fill="#697586" font-weight="700">2. Code Runner  ·  после интеграции ИИ</text><text x="988" y="937" font-size="17" fill="#697586" font-weight="400">Запуск C++ и Python из ячейки</text><path d="M246 465L246 527" stroke="#3762a1" stroke-width="2.5" /><path transform="translate(246 527) rotate(90)" d="M0 0L-11 -6V6Z" fill="#3762a1"/><path d="M246 650L246 710" stroke="#3762a1" stroke-width="2.5" /><path transform="translate(246 710) rotate(90)" d="M0 0L-11 -6V6Z" fill="#3762a1"/><path d="M665 465L665 527" stroke="#3762a1" stroke-width="2.5" /><path transform="translate(665 527) rotate(90)" d="M0 0L-11 -6V6Z" fill="#3762a1"/><path d="M665 650L665 710" stroke="#3762a1" stroke-width="2.5" /><path transform="translate(665 710) rotate(90)" d="M0 0L-11 -6V6Z" fill="#3762a1"/><path d="M455 287L455 345" stroke="#3762a1" stroke-width="2.5" /><path transform="translate(455 345) rotate(90)" d="M0 0L-11 -6V6Z" fill="#3762a1"/><path d="M455 823L455 872" stroke="#3762a1" stroke-width="2.5" /><path transform="translate(455 872) rotate(90)" d="M0 0L-11 -6V6Z" fill="#3762a1"/><path d="M858 232L966 232" stroke="#00756e" stroke-width="2.5" /><path transform="translate(966 232) rotate(0)" d="M0 0L-11 -6V6Z" fill="#00756e"/><text x="873" y="220" font-size="15" fill="#233751" font-weight="400">открыть</text><path d="M858 404H912V588H966" fill="none" stroke="#00756e" stroke-width="2.5" /><path transform="translate(966 588) rotate(0)" d="M0 0L-11 -6V6Z" fill="#00756e"/><text x="917" y="571" font-size="15" fill="#233751" font-weight="400">вызов</text><path d="M1206 287L1206 345" stroke="#00756e" stroke-width="2.5" /><path transform="translate(1206 345) rotate(90)" d="M0 0L-11 -6V6Z" fill="#00756e"/><path d="M1206 465L1206 527" stroke="#00756e" stroke-width="2.5" /><path transform="translate(1206 527) rotate(90)" d="M0 0L-11 -6V6Z" fill="#00756e"/><path d="M1206 710L1206 650" stroke="#8892a0" stroke-width="2.5" stroke-dasharray="6 5"/><path transform="translate(1206 650) rotate(-90)" d="M0 0L-11 -6V6Z" fill="#8892a0"/><text x="54" y="1010" font-size="18" fill="#233751" font-weight="400">Сплошные рамки — объём целевого MVP. Стрелки показывают вызовы. Серый пунктир — дополнительные модули.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="990" viewBox="0 0 1500 990" font-family="Arial" fill="#172e48">
+<rect width="1500" height="990" fill="#f7f9fc"/>
+<text x="54" y="64" font-size="39" font-weight="bold">Yet Another Notebook</text>
+<text x="1446" y="61" font-size="23" text-anchor="end" fill="#506882">Целевая архитектура  /  macOS</text>
+<rect x="48" y="109" width="536" height="828" rx="25" fill="#e8f0fd"/>
+<rect x="916" y="109" width="536" height="828" rx="25" fill="#e1f3f0"/>
+<rect x="611" y="109" width="278" height="828" rx="25" fill="#edf0f6"/>
+<g font-size="26" font-weight="bold">
+<text x="80" y="163" fill="#23559a">Приложение</text>
+<text x="640" y="163" fill="#425575">Plugin SDK</text>
+<text x="948" y="163" fill="#11645e">Поисковый плагин</text>
+</g>
+<g font-size="20" fill="#526a82">
+<text x="80" y="198">yet-another-notebook</text>
+<text x="640" y="198">YAN::PluginSDK</text>
+<text x="948" y="198">yan-semantic-search</text>
+</g>
+<g fill="white">
+<rect x="78" y="230" width="476" height="126" rx="16"/>
+<rect x="78" y="408" width="476" height="161" rx="16"/>
+<rect x="78" y="626" width="476" height="107" rx="16"/>
+<rect x="78" y="791" width="476" height="111" rx="16"/>
+<rect x="948" y="230" width="472" height="126" rx="16"/>
+<rect x="948" y="408" width="472" height="161" rx="16"/>
+<rect x="948" y="626" width="472" height="107" rx="16"/>
+<rect x="948" y="791" width="472" height="111" rx="16"/>
+</g>
+<g font-size="24" font-weight="bold">
+<text x="101" y="270">PluginManager</text>
+<text x="101" y="450">MainWindow</text>
+<text x="101" y="666">SearchService · KeywordSearch</text>
+<text x="101" y="832">SQLiteNoteRepository</text>
+<text x="971" y="270">SemanticSearch.yanplugin</text>
+<text x="971" y="450">SemanticSearchPlugin</text>
+<text x="971" y="666">EmbeddingModel · llama.cpp</text>
+<text x="971" y="832">EmbeddingIndex · SQLite</text>
+</g>
+<g font-size="21" fill="#405975">
+<text x="101" y="305">Установка и проверка пакета</text>
+<text x="101" y="333">Включение, настройка и удаление</text>
+<text x="101" y="487">Библиотека и блочный редактор</text>
+<text x="101" y="517">Фильтры, вкладки и сортировка</text>
+<text x="101" y="547">Вывод результатов поиска</text>
+<text x="101" y="705">Поиск по словам и тегам</text>
+<text x="101" y="871">Заметки, блоки и теги в notes.sqlite</text>
+<text x="971" y="305">manifest.json · plugin.dylib · lib/</text>
+<text x="971" y="333">Настройки и выбор локальной модели</text>
+<text x="971" y="487">Обновление изменённых фрагментов</text>
+<text x="971" y="517">Сравнение векторов с запросом</text>
+<text x="971" y="547">Оценки сходства для каждого блока</text>
+<text x="971" y="705">E5-small Q8 или Qwen3-Embedding Q4</text>
+<text x="971" y="871">Локальный индекс для каждой модели</text>
+</g>
+<g text-anchor="middle" font-size="19" fill="#425575">
+<text x="750" y="258">IPlugin</text>
+<text x="750" y="286">IConfigurablePlugin</text>
+<text x="750" y="340">Загрузка и настройка</text>
+<text x="750" y="440">IIndexedSearchPlugin</text>
+<text x="750" y="468">ISearchPlugin</text>
+<text x="750" y="523">Запрос и блоки</text>
+<text x="750" y="602">Оценки сходства</text>
+<text x="750" y="756" font-weight="bold">Общие интерфейсы</text>
+<text x="750" y="788">Оба проекта используют</text>
+<text x="750" y="815">заголовки SDK.</text>
+<text x="750" y="857">Модели устанавливаются</text>
+<text x="750" y="884">отдельно от приложения.</text>
+</g>
+<g fill="none" stroke="#56728e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M554 303H947m-12 -7 12 7-12 7 M554 485H947m-12 -7 12 7-12 7 M948 556H555m12 -7-12 7 12 7"/>
+<path d="M316 408V357m-7 12 7-12 7 12 M316 569V625m-7 -12 7 12 7-12 M316 733V790m-7 -12 7 12 7-12"/>
+<path d="M1184 356V407m-7 -12 7 12 7-12 M1184 569V625m-7 -12 7 12 7-12 M1420 484H1436V847H1421m12 -7-12 7 12 7"/>
+</g>
+</svg>

@@ -1,4 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2940" height="1400" viewBox="0 0 2940 1400"><defs>
-<marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#5b4786"/></marker><marker id="g" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#9999a0"/></marker>
-<style>.f{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.title{font-size:32px;font-weight:700;fill:#29262e}.sub{font-size:15px;fill:#79747e}.zone{fill:#fff;stroke:#ddd7e5;stroke-width:2}.ztitle{font-size:18px;font-weight:700;fill:#574783}.node{fill:#f1edfa;stroke:#6750a4;stroke-width:2}.nhead{font-size:16px;font-weight:700;fill:#332a4b}.detail{font-size:13px;fill:#625d69}.future{fill:#f1f1f2;stroke:#a7a7ad;stroke-width:2;stroke-dasharray:9 8;opacity:.76}.fhead{font-size:16px;font-weight:700;fill:#77777e}.fdetail{font-size:13px;fill:#88888e}.edge{fill:none;stroke:#5b4786;stroke-width:2.5;marker-end:url(#a)}.deferred{fill:none;stroke:#9999a0;stroke-width:2.5;stroke-dasharray:9 8;marker-end:url(#g)}.label{font-size:12px;fill:#77727f}.legend{font-size:14px;fill:#514d57}</style>
-</defs><rect width="100%" height="100%" fill="#faf9fc"/><text x="58" y="58" class="f title">Архитектурная диаграмма · слои и взаимодействие</text><text x="60" y="88" class="f sub">Целевой ООП-дизайн для курсовой. Синие модули описывают проектируемые границы; AI-провайдеры пока не подключаются.</text><rect x="45" y="125" width="440" height="900" rx="20" class="zone"/><text x="63" y="159" class="f ztitle">ПРЕДСТАВЛЕНИЕ</text><rect x="505" y="125" width="500" height="900" rx="20" class="zone"/><text x="523" y="159" class="f ztitle">ПРИЛОЖЕНИЕ</text><rect x="1025" y="125" width="670" height="900" rx="20" class="zone"/><text x="1043" y="159" class="f ztitle">ДОМЕН</text><rect x="1715" y="125" width="520" height="900" rx="20" class="zone"/><text x="1733" y="159" class="f ztitle">ИНФРАСТРУКТУРА</text><rect x="2255" y="125" width="640" height="900" rx="20" class="zone"/><text x="2273" y="159" class="f ztitle">ОТЛОЖЕНО · AI / ВЕКТОРЫ</text><rect x="70" y="190" width="390" height="116" rx="13" class="node"/><text x="86" y="219" class="f nhead">MainWindow</text><text x="86" y="245" class="f detail">Composition root for UI</text><rect x="70" y="335" width="390" height="116" rx="13" class="node"/><text x="86" y="364" class="f nhead">NoteLibraryView</text><text x="86" y="390" class="f detail">tiles · text/tag filter</text><rect x="70" y="480" width="390" height="116" rx="13" class="node"/><text x="86" y="509" class="f nhead">NoteCanvasView</text><text x="86" y="535" class="f detail">ordered nested blocks</text><rect x="70" y="625" width="390" height="116" rx="13" class="node"/><text x="86" y="654" class="f nhead">BlockEditorWidget</text><text x="86" y="680" class="f detail">contentChanged(id) signal</text><rect x="70" y="770" width="390" height="116" rx="13" class="node"/><text x="86" y="799" class="f nhead">FloatingStyleMenu</text><text x="86" y="825" class="f detail">style / link / insert actions</text><rect x="530" y="190" width="450" height="125" rx="13" class="node"/><text x="546" y="219" class="f nhead">NoteController</text><text x="546" y="245" class="f detail">routes UI actions</text><rect x="530" y="350" width="450" height="140" rx="13" class="node"/><text x="546" y="379" class="f nhead">NoteService</text><text x="546" y="405" class="f detail">CRUD aggregate operations</text><text x="546" y="426" class="f detail">depends on INoteRepository</text><rect x="530" y="525" width="450" height="140" rx="13" class="node"/><text x="546" y="554" class="f nhead">AutosaveCoordinator · Observer</text><text x="546" y="580" class="f detail">debounce signal → NoteService</text><rect x="530" y="700" width="450" height="130" rx="13" class="node"/><text x="546" y="729" class="f nhead">CommandHistory · Command</text><text x="546" y="755" class="f detail">QUndoStack, undo / redo</text><rect x="530" y="865" width="450" height="125" rx="13" class="node"/><text x="546" y="894" class="f nhead">SearchService · Strategy</text><text x="546" y="920" class="f detail">SearchResult[] by query</text><rect x="1050" y="190" width="620" height="115" rx="13" class="node"/><text x="1066" y="219" class="f nhead">Note aggregate root</text><text x="1066" y="245" class="f detail">owns an ordered CompositeBlock tree</text><rect x="1050" y="335" width="620" height="145" rx="13" class="node"/><text x="1066" y="364" class="f nhead">Block · Composite · Visitor</text><text x="1066" y="390" class="f detail">typed blocks, parent/child rules</text><text x="1066" y="411" class="f detail">export and index via visitors</text><rect x="1050" y="510" width="295" height="130" rx="13" class="node"/><text x="1066" y="539" class="f nhead">BlockFactory</text><text x="1066" y="565" class="f detail">restore typed blocks</text><rect x="1370" y="510" width="300" height="130" rx="13" class="node"/><text x="1386" y="539" class="f nhead">IEditorCommand</text><text x="1386" y="565" class="f detail">execute / undo / redo</text><rect x="1050" y="675" width="620" height="130" rx="13" class="node"/><text x="1066" y="704" class="f nhead">ISearchStrategy</text><text x="1066" y="730" class="f detail">KeywordSearch · MVP algorithm</text><text x="1066" y="751" class="f detail">Semantic / Hybrid added later</text><rect x="1050" y="835" width="620" height="130" rx="13" class="node"/><text x="1066" y="864" class="f nhead">BlockChanged event</text><text x="1066" y="890" class="f detail">Qt signals / slots; no custom bus</text><rect x="1740" y="190" width="470" height="135" rx="13" class="node"/><text x="1756" y="219" class="f nhead">INoteRepository</text><text x="1756" y="245" class="f detail">load / save / remove Note</text><rect x="1740" y="360" width="470" height="140" rx="13" class="node"/><text x="1756" y="389" class="f nhead">SQLiteNoteRepository</text><text x="1756" y="415" class="f detail">transactions · migrations</text><rect x="1740" y="565" width="470" height="125" rx="13" class="node"/><text x="1756" y="594" class="f nhead">IKeywordIndex</text><text x="1756" y="620" class="f detail">tag + full-text retrieval</text><rect x="1740" y="725" width="470" height="140" rx="13" class="node"/><text x="1756" y="754" class="f nhead">SQLiteFtsIndex</text><text x="1756" y="780" class="f detail">FTS5 implementation</text><rect x="1740" y="900" width="470" height="85" rx="13" class="node"/><text x="1756" y="929" class="f nhead">SQLite file</text><text x="1756" y="955" class="f detail">notes.sqlite</text><rect x="2280" y="190" width="590" height="140" rx="13" class="future"/><text x="2296" y="219" class="f fhead">SemanticSearchStrategy</text><text x="2296" y="245" class="f fdetail">implements ISearchStrategy</text><text x="2296" y="266" class="f fdetail">not in MVP</text><rect x="2280" y="370" width="590" height="140" rx="13" class="future"/><text x="2296" y="399" class="f fhead">HybridSearchStrategy</text><text x="2296" y="425" class="f fdetail">keyword + vector rank fusion</text><text x="2296" y="446" class="f fdetail">not in MVP</text><rect x="2280" y="550" width="590" height="140" rx="13" class="future"/><text x="2296" y="579" class="f fhead">IEmbeddingProvider</text><text x="2296" y="605" class="f fdetail">stable port; model independent</text><rect x="2280" y="730" width="275" height="150" rx="13" class="future"/><text x="2296" y="759" class="f fhead">LocalModelAdapter</text><text x="2296" y="785" class="f fdetail">local runtime</text><rect x="2580" y="730" width="290" height="150" rx="13" class="future"/><text x="2596" y="759" class="f fhead">ExternalAIEmbeddingAdapter</text><text x="2596" y="785" class="f fdetail">HTTP / JSON adapter</text><rect x="2280" y="905" width="590" height="80" rx="13" class="future"/><text x="2296" y="934" class="f fhead">External AI API / vector index</text><text x="2296" y="960" class="f fdetail">optional infrastructure</text><path d="M460 250 H530" class="edge"/><text x="480" y="238" class="f label">user intent</text><path d="M460 395 H530 V245" class="edge"/><text x="464" y="380" class="f label">search / open note</text><path d="M460 540 H530 V410" class="edge"/><text x="465" y="525" class="f label">edit block</text><path d="M460 685 H530 V595" class="edge"/><text x="465" y="670" class="f label">contentChanged</text><path d="M460 830 H530 V765" class="edge"/><text x="465" y="815" class="f label">menu action</text><path d="M980 420 H1010 V245 H1050" class="edge"/><text x="985" y="400" class="f label">loads and updates</text><path d="M980 420 H1725 V250 H1740" class="edge"/><text x="1450" y="405" class="f label">repository port</text><path d="M980 595 H1010 V900 H1050" class="edge"/><text x="985" y="875" class="f label">observes</text><path d="M980 765 H1010 V575 H1050" class="edge"/><text x="984" y="748" class="f label">push command</text><path d="M980 927 H1050 V740" class="edge"/><text x="985" y="915" class="f label">select strategy</text><path d="M1345 305 V335" class="edge"/><text x="1360" y="325" class="f label">contains</text><path d="M1975 360 V325" class="edge"/><text x="1985" y="347" class="f label">implements port</text><path d="M1975 865 V900" class="edge"/><text x="1985" y="890" class="f label">persists</text><path d="M1975 725 V690" class="edge"/><text x="1985" y="710" class="f label">implements port</text><path d="M1670 740 H1725 V630 H1740" class="edge"/><text x="1680" y="620" class="f label">text/tag query</text><path d="M2280 260 H2235 V740 H1670" class="deferred"/><text x="2080" y="245" class="f label">future strategy</text><path d="M2280 440 H2230 V760 H1670" class="deferred"/><text x="2590" y="355" class="f label">alternative</text><path d="M2575 510 V550" class="deferred"/><text x="2590" y="535" class="f label">needs vectors</text><path d="M2430 730 V690" class="deferred"/><text x="2440" y="713" class="f label">implements port</text><path d="M2725 730 V690" class="deferred"/><text x="2735" y="713" class="f label">implements port</text><path d="M2430 880 V905" class="deferred"/><path d="M2725 880 V905" class="deferred"/><text x="2740" y="898" class="f label">HTTP request</text><rect x="45" y="1055" width="2850" height="235" rx="20" fill="#fff" stroke="#ddd7e5" stroke-width="2"/><text x="72" y="1090" class="f ztitle">ПОТОКИ ОСНОВНЫХ СЦЕНАРИЕВ</text><text x="75" y="1135" class="f nhead">Автосохранение</text><text x="300" y="1135" class="f detail">BlockEditorWidget → signal → AutosaveCoordinator → NoteService → INoteRepository → SQLite</text><text x="75" y="1170" class="f nhead">Вставка / стиль</text><text x="300" y="1170" class="f detail">FloatingStyleMenu → NoteController → CommandHistory → IEditorCommand → NoteService → Block tree</text><text x="75" y="1205" class="f nhead">Поиск MVP</text><text x="300" y="1205" class="f detail">NoteLibraryView → NoteController → SearchService → KeywordSearchStrategy → IKeywordIndex → results</text><text x="75" y="1240" class="f fhead">Семантика позже</text><text x="300" y="1240" class="f fdetail">SearchService ⇢ SemanticSearchStrategy ⇢ IEmbeddingProvider ⇢ External AI API / vector index</text><rect x="45" y="1310" width="2850" height="62" rx="14" fill="#edf5ef" stroke="#6c9b79" stroke-width="2"/><text x="72" y="1348" class="f legend">ТЕКУЩАЯ РЕАЛИЗАЦИЯ MVP (упрощённая): MainWindow → NotesEditor → NoteStore → SQLite / NoteBlock. Остальные классы выше — целевая архитектура курсовой.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="990" viewBox="0 0 1500 990" font-family="Arial" fill="#172e48">
+<rect width="1500" height="990" fill="#f7f9fc"/>
+<text x="54" y="64" font-size="39" font-weight="bold">Yet Another Notebook</text>
+<text x="1446" y="61" font-size="23" text-anchor="end" fill="#506882">Целевая архитектура  /  macOS</text>
+<rect x="48" y="109" width="536" height="828" rx="25" fill="#e8f0fd"/>
+<rect x="916" y="109" width="536" height="828" rx="25" fill="#e1f3f0"/>
+<rect x="611" y="109" width="278" height="828" rx="25" fill="#edf0f6"/>
+<g font-size="26" font-weight="bold">
+<text x="80" y="163" fill="#23559a">Приложение</text>
+<text x="640" y="163" fill="#425575">Plugin SDK</text>
+<text x="948" y="163" fill="#11645e">Поисковый плагин</text>
+</g>
+<g font-size="20" fill="#526a82">
+<text x="80" y="198">yet-another-notebook</text>
+<text x="640" y="198">YAN::PluginSDK</text>
+<text x="948" y="198">yan-semantic-search</text>
+</g>
+<g fill="white">
+<rect x="78" y="230" width="476" height="126" rx="16"/>
+<rect x="78" y="408" width="476" height="161" rx="16"/>
+<rect x="78" y="626" width="476" height="107" rx="16"/>
+<rect x="78" y="791" width="476" height="111" rx="16"/>
+<rect x="948" y="230" width="472" height="126" rx="16"/>
+<rect x="948" y="408" width="472" height="161" rx="16"/>
+<rect x="948" y="626" width="472" height="107" rx="16"/>
+<rect x="948" y="791" width="472" height="111" rx="16"/>
+</g>
+<g font-size="24" font-weight="bold">
+<text x="101" y="270">PluginManager</text>
+<text x="101" y="450">MainWindow</text>
+<text x="101" y="666">SearchService · KeywordSearch</text>
+<text x="101" y="832">SQLiteNoteRepository</text>
+<text x="971" y="270">SemanticSearch.yanplugin</text>
+<text x="971" y="450">SemanticSearchPlugin</text>
+<text x="971" y="666">EmbeddingModel · llama.cpp</text>
+<text x="971" y="832">EmbeddingIndex · SQLite</text>
+</g>
+<g font-size="21" fill="#405975">
+<text x="101" y="305">Установка и проверка пакета</text>
+<text x="101" y="333">Включение, настройка и удаление</text>
+<text x="101" y="487">Библиотека и блочный редактор</text>
+<text x="101" y="517">Фильтры, вкладки и сортировка</text>
+<text x="101" y="547">Вывод результатов поиска</text>
+<text x="101" y="705">Поиск по словам и тегам</text>
+<text x="101" y="871">Заметки, блоки и теги в notes.sqlite</text>
+<text x="971" y="305">manifest.json · plugin.dylib · lib/</text>
+<text x="971" y="333">Настройки и выбор локальной модели</text>
+<text x="971" y="487">Обновление изменённых фрагментов</text>
+<text x="971" y="517">Сравнение векторов с запросом</text>
+<text x="971" y="547">Оценки сходства для каждого блока</text>
+<text x="971" y="705">E5-small Q8 или Qwen3-Embedding Q4</text>
+<text x="971" y="871">Локальный индекс для каждой модели</text>
+</g>
+<g text-anchor="middle" font-size="19" fill="#425575">
+<text x="750" y="258">IPlugin</text>
+<text x="750" y="286">IConfigurablePlugin</text>
+<text x="750" y="340">Загрузка и настройка</text>
+<text x="750" y="440">IIndexedSearchPlugin</text>
+<text x="750" y="468">ISearchPlugin</text>
+<text x="750" y="523">Запрос и блоки</text>
+<text x="750" y="602">Оценки сходства</text>
+<text x="750" y="756" font-weight="bold">Общие интерфейсы</text>
+<text x="750" y="788">Оба проекта используют</text>
+<text x="750" y="815">заголовки SDK.</text>
+<text x="750" y="857">Модели устанавливаются</text>
+<text x="750" y="884">отдельно от приложения.</text>
+</g>
+<g fill="none" stroke="#56728e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M554 303H947m-12 -7 12 7-12 7 M554 485H947m-12 -7 12 7-12 7 M948 556H555m12 -7-12 7 12 7"/>
+<path d="M316 408V357m-7 12 7-12 7 12 M316 569V625m-7 -12 7 12 7-12 M316 733V790m-7 -12 7 12 7-12"/>
+<path d="M1184 356V407m-7 -12 7 12 7-12 M1184 569V625m-7 -12 7 12 7-12 M1420 484H1436V847H1421m12 -7-12 7 12 7"/>
+</g>
+</svg>

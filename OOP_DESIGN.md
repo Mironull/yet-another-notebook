@@ -81,6 +81,6 @@
 
 ### Архитектура и потоки взаимодействия
 
-![Целевая многослойная архитектура Blocknote](design/architecture-diagram.png)
+![Целевая схема приложения и поискового плагина](design/plugin-architecture.png)
 
-Векторные исходники схем: [`class-diagram.svg`](design/class-diagram.svg), [`architecture-diagram.svg`](design/architecture-diagram.svg). Редактируемые Mermaid-описания: [`class-diagram.mmd`](design/class-diagram.mmd), [`architecture-diagram.mmd`](design/architecture-diagram.mmd).
+[SVG](design/plugin-architecture.svg) · [Mermaid](design/architecture-diagram.mmd) · [SDD](SDD.md)
