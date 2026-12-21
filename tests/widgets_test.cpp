@@ -648,3 +648,147 @@ TEST(Widgets, EmptyChecklist) {
   EXPECT_TRUE(restored.toPlainText().isEmpty());
 }
 }  // namespace blocknote
+namespace blocknote {
+namespace {
+void settleTags() {
+  for (int i = 0; i < 6; i++) QApplication::processEvents();
+}
+QPushButton* tagBadge(TagPicker* picker, QString name) {
+  for (auto* b : picker->findChildren<QPushButton*>())
+    if (b->isVisible() && b->toolTip() == name) return b;
+  return nullptr;
+}
+QStringList tileTitles(MainWindow& w) {
+  settleTags();
+  QStringList titles;
+  for (auto* b : w.findChildren<QPushButton*>("tile"))
+    if (b->isVisible()) titles << b->accessibleName();
+  return titles;
+}
+}  // namespace
+TEST(Widgets, PickTagsAndFilter) {
+  QTemporaryDir dir;
+  {
+    SQLiteNoteRepository db;
+    ASSERT_TRUE(db.open(dir.filePath("notes.sqlite")));
+    for (Id i = 1; i <= 4; i++) {
+      Note n;
+      n.root.id = i;
+      n.root.title = QString::number(i);
+      n.root.tags =
+          QStringList{"Учёба, C++, Qt", "Учёба, C++", "Покупки", "C++, Qt"}.at(
+              i - 1);
+      ASSERT_TRUE(db.save(n));
+    }
+  }
+  QSettings(dir.filePath("pins.ini"), QSettings::IniFormat)
+      .setValue("pin/3", true);
+  MainWindow w(dir.path());
+  w.show();
+  settleTags();
+  auto* picker = w.findChild<TagPicker*>();
+  ASSERT_TRUE(picker);
+  auto* filter = w.findChild<QPushButton*>("filterTags");
+  ASSERT_TRUE(filter);
+  EXPECT_EQ(tileTitles(w).first(), "3");
+  filter->click();
+  settleTags();
+  for (auto name : {"C++", "Qt"}) {
+    ASSERT_TRUE(tagBadge(picker, name));
+    tagBadge(picker, name)->click();
+    settleTags();
+    ASSERT_TRUE(picker->isVisible());
+    ASSERT_TRUE(tagBadge(picker, name));
+  }
+  picker->close();
+  EXPECT_EQ(tileTitles(w).size(), 2);
+  auto* tabs = w.findChild<QTabBar*>("tagTabs");
+  ASSERT_TRUE(tabs);
+  tabs->setCurrentIndex(2);
+  EXPECT_EQ(tileTitles(w), QStringList{"1"});
+  tabs->setCurrentIndex(1);
+  EXPECT_TRUE(tileTitles(w).isEmpty());
+  tabs->setCurrentIndex(0);
+  settleTags();
+  for (auto* b : w.findChildren<QPushButton*>("tile"))
+    if (b->isVisible() && b->accessibleName() == "1") {
+      auto* pin = b->findChild<QPushButton*>();
+      ASSERT_TRUE(pin);
+      pin->click();
+      break;
+    }
+  EXPECT_EQ(tileTitles(w).first(), "1");
+  tabs->setCurrentIndex(1);
+  EXPECT_EQ(tileTitles(w), QStringList{"1"});
+  w.showNote(1);
+  settleTags();
+  auto* add = w.findChild<QPushButton*>("tags");
+  ASSERT_TRUE(add);
+  add->click();
+  settleTags();
+  ASSERT_TRUE(tagBadge(picker, "Qt"));
+  tagBadge(picker, "Qt")->click();
+  settleTags();
+  picker->findChild<QPushButton*>("createTag")->click();
+  auto* input = picker->findChild<QLineEdit*>("tagName");
+  ASSERT_TRUE(input);
+  input->setText("Новый тег");
+  input->returnPressed();
+  settleTags();
+  ASSERT_TRUE(tagBadge(picker, "Новый тег"));
+  picker->close();
+  w.showLibrary();
+  EXPECT_TRUE(tileTitles(w).isEmpty());
+  SQLiteNoteRepository db;
+  ASSERT_TRUE(db.open(dir.filePath("notes.sqlite")));
+  auto n = db.load(1);
+  ASSERT_TRUE(n);
+  EXPECT_TRUE(n->root.tags.contains("Новый тег"));
+  EXPECT_FALSE(n->root.tags.contains("Qt"));
+}
+TEST(Widgets, TagPickerAndOrder) {
+  QTemporaryDir dir;
+  {
+    SQLiteNoteRepository db;
+    ASSERT_TRUE(db.open(dir.filePath("notes.sqlite")));
+    ASSERT_EQ(addSamples(db), 12);
+  }
+  auto out = qEnvironmentVariable("BLOCKNOTE_SCREENSHOTS");
+  {
+    MainWindow w(dir.path());
+    w.show();
+    settleTags();
+    auto* filter = w.findChild<QPushButton*>("filterTags");
+    filter->click();
+    settleTags();
+    auto* picker = w.findChild<TagPicker*>();
+    ASSERT_TRUE(picker);
+    ASSERT_TRUE(tagBadge(picker, "учёба"));
+    tagBadge(picker, "учёба")->click();
+    settleTags();
+    if (!out.isEmpty()) {
+      picker->grab().save(out + "/tag-picker.png");
+      w.grab().save(out + "/library-filter.png");
+    }
+    picker->close();
+    auto* sort = w.findChild<QPushButton*>("libraryOrder");
+    ASSERT_TRUE(sort);
+    sort->menu()->actions().last()->trigger();
+    settleTags();
+    EXPECT_EQ(sort->text(), "Сначала старые");
+    auto* theme = w.findChild<QMenu*>("themeMenu");
+    ASSERT_TRUE(theme);
+    for (auto* action : theme->actions())
+      if (action->data().toInt() == 2) action->trigger();
+    filter->click();
+    settleTags();
+    if (!out.isEmpty()) picker->grab().save(out + "/tag-dark.png");
+    picker->close();
+  }
+  MainWindow w(dir.path());
+  w.show();
+  settleTags();
+  EXPECT_EQ(w.findChild<QPushButton*>("libraryOrder")->text(),
+            "Сначала старые");
+}
+}  // namespace blocknote

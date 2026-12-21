@@ -1,6 +1,9 @@
 #include "blocknote/Services.hpp"
 
+#include <QDateTime>
 #include <QRegularExpression>
+#include <algorithm>
+
 namespace blocknote {
 namespace {
 void collect(const Block& b, QVector<const Block*>& rows) {
@@ -10,6 +13,30 @@ void collect(const Block& b, QVector<const Block*>& rows) {
     rows.append(&b);
 }
 }  // namespace
+void orderHits(QVector<Hit>& hits, const QSet<Id>& pinnedIds,
+               LibraryOrder order) {
+  std::sort(hits.begin(), hits.end(), [&](const Hit& left, const Hit& right) {
+    const bool leftPinned = pinnedIds.contains(left.id);
+    const bool rightPinned = pinnedIds.contains(right.id);
+    if (leftPinned != rightPinned) return leftPinned;
+
+    if (order == LibraryOrder::Similarity &&
+        left.similarity != right.similarity)
+      return left.similarity > right.similarity;
+
+    const auto leftDate =
+        QDateTime::fromString(left.updatedAt, Qt::ISODateWithMs);
+    const auto rightDate =
+        QDateTime::fromString(right.updatedAt, Qt::ISODateWithMs);
+    if (leftDate.isValid() != rightDate.isValid()) return leftDate.isValid();
+    if (leftDate != rightDate)
+      return order == LibraryOrder::Oldest ? leftDate < rightDate
+                                           : leftDate > rightDate;
+
+    return left.id > right.id;
+  });
+}
+
 QVector<Hit> KeywordSearch::execute(QString query) {
   QVector<Hit> results;
   QStringList terms;

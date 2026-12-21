@@ -1,4 +1,5 @@
 #pragma once
+#include <QSet>
 #include <QTimer>
 #include <QUndoStack>
 #include <optional>
@@ -10,6 +11,9 @@ struct Hit {
   QString title, tags, snippet, updatedAt;
   std::optional<float> similarity = std::nullopt;
 };
+enum class LibraryOrder { Newest, Oldest, Similarity };
+void orderHits(QVector<Hit>& hits, const QSet<Id>& pinnedIds,
+               LibraryOrder order);
 class ISearchStrategy {
  public:
   virtual ~ISearchStrategy() = default;

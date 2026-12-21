@@ -1,5 +1,4 @@
 #include <QRegularExpression>
-#include <QStringListModel>
 
 #include "blocknote/Icons.hpp"
 #include "blocknote/MainWindow.hpp"
@@ -32,39 +31,79 @@ void renameInTree(Block& block, const QString& oldKey, const QString& name) {
 }  // namespace
 
 void MainWindow::setupTags() {
-  tags->setPlaceholderText("Добавить тег");
-  tags->setAccessibleName("Добавить тег");
-  auto* model = new QStringListModel(tags);
-  auto* completer = new QCompleter(model, tags);
-  completer->setCaseSensitivity(Qt::CaseInsensitive);
-  tags->setCompleter(completer);
-  connect(completer, qOverload<const QString&>(&QCompleter::activated), this,
-          [this](const QString& name) {
-            tags->setText(name);
-            commitTags();
-          });
-  connect(tags, &QLineEdit::returnPressed, this, &MainWindow::commitTags);
-  connect(tags, &QLineEdit::editingFinished, this, &MainWindow::commitTags);
-  connect(tags, &QLineEdit::textEdited, this, [this](const QString& text) {
-    if (text.contains(',')) commitTags();
+  picker = new TagPicker(this);
+  connect(tags, &QPushButton::clicked, this,
+          [this] { showPicker(tags, TagPicker::Mode::Editor); });
+  connect(picker, &TagPicker::picked, this,
+          [this](Id id) { pickTag(id, picker->mode(), false); });
+  connect(picker, &TagPicker::createRequested, this, [this](QString name) {
+    Id id = repo.ensureTag(name);
+    if (!id) {
+      picker->close();
+      error(repo.error);
+      return;
+    }
+    catalog = repo.tags();
+    pickTag(id, picker->mode(), true);
   });
-  chips->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 }
-
+QSet<Id> MainWindow::selectedTags(TagPicker::Mode mode) const {
+  if (mode == TagPicker::Mode::Filter) return tagFilter;
+  QSet<Id> selected;
+  if (mode == TagPicker::Mode::Tab) {
+    for (int i = 2; i < tabs->count(); i++)
+      selected.insert(tabs->tabData(i).toLongLong());
+  } else if (service.note) {
+    auto names = tagNames(service.note->root.tags);
+    for (const auto& tag : catalog)
+      if (names.contains(tag.name, Qt::CaseInsensitive))
+        selected.insert(tag.id);
+  }
+  return selected;
+}
+void MainWindow::showPicker(QWidget* anchor, TagPicker::Mode mode) {
+  catalog = repo.tags();
+  picker->showFor(anchor, catalog, selectedTags(mode), mode);
+}
+void MainWindow::pickTag(Id id, TagPicker::Mode mode, bool creating) {
+  if (mode == TagPicker::Mode::Tab) {
+    picker->close();
+    QSettings prefs(path + "/ui.ini", QSettings::IniFormat);
+    auto ids = prefs.value("tabs").toStringList();
+    if (!ids.contains(QString::number(id))) ids << QString::number(id);
+    prefs.setValue("tabs", ids);
+    filter = id;
+    renderLibrary();
+    return;
+  }
+  if (mode == TagPicker::Mode::Filter) {
+    if (!creating && tagFilter.contains(id))
+      tagFilter.remove(id);
+    else
+      tagFilter.insert(id);
+    renderLibrary();
+  } else if (service.note) {
+    auto names = tagNames(service.note->root.tags);
+    for (auto tag : catalog)
+      if (tag.id == id) {
+        int index = names.indexOf(tag.name, 0, Qt::CaseInsensitive);
+        if (index < 0)
+          names << tag.name;
+        else if (!creating)
+          names.removeAt(index);
+        break;
+      }
+    service.note->root.tags = names.join(", ");
+    changed();
+    refreshTags();
+    refreshTabs();
+  }
+  picker->refresh(catalog, selectedTags(mode));
+}
 void MainWindow::refreshTags() {
   catalog = repo.tags();
-  QStringList suggestions;
   QStringList assigned;
   if (service.note) assigned = tagNames(service.note->root.tags);
-  QSet<QString> keys;
-  for (const QString& name : assigned) keys.insert(name.toCaseFolded());
-  for (const Tag& tag : catalog) {
-    if (!keys.contains(tag.name.toCaseFolded()))
-      suggestions.push_back(tag.name);
-  }
-  static_cast<QStringListModel*>(tags->completer()->model())
-      ->setStringList(suggestions);
-
   while (auto* item = chips->takeAt(0)) {
     item->widget()->hide();
     item->widget()->deleteLater();
@@ -108,35 +147,6 @@ void MainWindow::refreshTags() {
       break;
     }
   }
-}
-
-void MainWindow::commitTags() {
-  if (!service.note || tags->text().isEmpty()) return;
-  const QString draft = tags->text();
-  tags->clear();
-  QStringList names = tagNames(service.note->root.tags);
-  QSet<QString> keys;
-  for (const QString& name : names) keys.insert(name.toCaseFolded());
-  const QStringList incoming = tagNames(draft);
-  for (qsizetype i = 0; i < incoming.size(); ++i) {
-    const QString& name = incoming[i];
-    const QString key = name.toCaseFolded();
-    if (keys.contains(key)) continue;
-    if (!repo.ensureTag(name)) {
-      const QString message = repo.error;
-      const QSignalBlocker blocked(tags);
-      tags->setText(incoming.mid(i).join(", "));
-      error(message);
-      break;
-    }
-    names.push_back(name);
-    keys.insert(key);
-  }
-  if (names.join(", ") == service.note->root.tags) return;
-  service.note->root.tags = names.join(", ");
-  changed();
-  refreshTags();
-  refreshTabs();
 }
 
 void MainWindow::editTag(Tag tag, QWidget* anchor) {

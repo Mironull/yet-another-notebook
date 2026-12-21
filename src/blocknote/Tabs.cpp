@@ -90,33 +90,8 @@ void MainWindow::setupTabs(QHBoxLayout* layout) {
     }
     saveTabs();
   });
-  connect(add, &QPushButton::clicked, this, [this, add] {
-    QMenu menu(this);
-    styleMenu(&menu);
-    auto* create = menu.addAction(lucide("plus"), "Создать тег…");
-    menu.addSeparator();
-    for (auto tag : catalog)
-      menu.addAction(QString(tag.name).replace("&", "&&"))->setData(tag.id);
-    auto* picked = menu.exec(add->mapToGlobal(QPoint(0, add->height())));
-    if (!picked) return;
-    Id id = picked->data().toLongLong();
-    if (picked == create) {
-      auto name = QInputDialog::getText(this, "Новая вкладка", "Название тега")
-                      .trimmed();
-      if (name.isEmpty()) return;
-      id = repo.ensureTag(name);
-      if (!id) {
-        error(repo.error);
-        return;
-      }
-    }
-    QSettings prefs(path + "/ui.ini", QSettings::IniFormat);
-    auto ids = prefs.value("tabs").toStringList();
-    if (!ids.contains(QString::number(id))) ids << QString::number(id);
-    prefs.setValue("tabs", ids);
-    filter = id;
-    renderLibrary();
-  });
+  connect(add, &QPushButton::clicked, this,
+          [this, add] { showPicker(add, TagPicker::Mode::Tab); });
   connect(tabs, &QWidget::customContextMenuRequested, this,
           [this](QPoint point) {
             int i = tabs->tabAt(point);

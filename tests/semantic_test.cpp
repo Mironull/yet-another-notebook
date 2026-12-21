@@ -113,6 +113,23 @@ TEST(Semantic, Library) {
   for (int i = 0; i < 8; ++i) QApplication::processEvents();
   EXPECT_EQ(percentages(), scores);
   if (!out.isEmpty()) w.grab().save(out + "/semantic-list.png");
+  QString last = titles.last();
+  for (auto* b : w.findChildren<QPushButton*>("tile"))
+    if (b->isVisible() && b->accessibleName() == last) {
+      auto* pin = b->findChild<QPushButton*>();
+      ASSERT_TRUE(pin);
+      pin->click();
+      break;
+    }
+  for (int i = 0; i < 6; i++) QApplication::processEvents();
+  auto pinned = percentages();
+  ASSERT_EQ(pinned.size(), scores.size());
+  EXPECT_EQ(pinned.first(), scores.last());
+  for (auto* b : w.findChildren<QPushButton*>("tile"))
+    if (b->isVisible()) {
+      EXPECT_EQ(b->accessibleName(), last);
+      break;
+    }
   field->setText("#память");
   w.showLibrary();
   QApplication::processEvents();

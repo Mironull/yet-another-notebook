@@ -327,6 +327,7 @@ MainWindow::MainWindow(QString directory)
       return;
     }
     filter = 0;
+    tagFilter.clear();
     query->clear();
 
     showLibrary();
@@ -337,6 +338,7 @@ MainWindow::MainWindow(QString directory)
   auto* mode = iconButton("list", "Список");
   decorate(mode, listMode ? "layout-grid" : "list",
            listMode ? "Плитка" : "Список");
+  setupLibraryControls(line, lib);
   line->addWidget(mode);
   connect(view, &QAction::triggered, mode, &QPushButton::click);
   lib->addLayout(line);
@@ -344,6 +346,7 @@ MainWindow::MainWindow(QString directory)
 
   setupTabs(filters);
   lib->addLayout(filters);
+  lib->addWidget(activeFilters);
   auto* host = new QWidget;
   grid = new QGridLayout(host);
   grid->setAlignment(Qt::AlignTop);
@@ -413,7 +416,8 @@ MainWindow::MainWindow(QString directory)
   title->setObjectName("title");
   title->setPlaceholderText("Без названия");
   right->addWidget(title);
-  tags = new QLineEdit;
+  tags = button("Добавить тег");
+  decorate(tags, "plus", "Добавить тег");
   tags->setObjectName("tags");
   tagRow = new QWidget;
   auto* tagsLayout = new QHBoxLayout(tagRow);
@@ -430,7 +434,7 @@ MainWindow::MainWindow(QString directory)
   tagScroll->setObjectName("tagScroll");
   tagsLayout->addWidget(tagScroll, 1);
   tagsLayout->addWidget(tags);
-  tags->setPlaceholderText("Добавить тег…");
+
   tags->setMinimumWidth(135);
   right->addWidget(tagRow);
   setupTags();
@@ -534,6 +538,7 @@ MainWindow::MainWindow(QString directory)
   connect(home, &QPushButton::clicked, this, [this] {
     if (!flush()) return;
     filter = 0;
+    tagFilter.clear();
     query->clear();
 
     showLibrary();
@@ -601,7 +606,6 @@ void MainWindow::error(QString msg) {
                        msg.isEmpty() ? "Запись недоступна" : msg);
 }
 bool MainWindow::flush() {
-  if (service.note && pages->currentWidget() == canvas) commitTags();
   if (!autosave.flush()) {
     error(repo.error);
     return false;
@@ -646,9 +650,11 @@ void MainWindow::resizeEvent(QResizeEvent* e) {
 }
 void MainWindow::renderLibrary() {
   refreshTabs();
-  QString selected;
-  for (auto& t : catalog)
-    if (t.id == filter) selected = t.name;
+  QSet<QString> required;
+  for (const auto& tag : catalog)
+    if (tagFilter.contains(tag.id) || filter == tag.id)
+      required.insert(tag.name.toCaseFolded());
+  refreshFilters();
   cancelRanking(false);
   QStringList words, tags;
   auto terms =
@@ -662,6 +668,7 @@ void MainWindow::renderLibrary() {
   }
   bool useModel =
       semantic->isChecked() && plugins.searchProvider() && !words.isEmpty();
+  hasRanking = useModel;
   auto result = search.search(useModel ? tags.join(' ') : query->text());
   if (!repo.error.isEmpty()) {
     error(repo.error);
@@ -669,16 +676,15 @@ void MainWindow::renderLibrary() {
   }
   QSettings prefs(path + "/pins.ini", QSettings::IniFormat);
   hits.clear();
-  for (auto h : result) {
+  pinnedIds.clear();
+  for (const auto& h : result) {
     bool pinned = prefs.value("pin/" + QString::number(h.id)).toBool();
     if (filter == -1 && !pinned) continue;
-    if (filter > 0) {
-      bool match = false;
-      for (auto name : h.tags.split(','))
-        if (name.trimmed().toCaseFolded() == selected.toCaseFolded())
-          match = true;
-      if (!match) continue;
-    }
+    QSet<QString> names;
+    for (const auto& name : h.tags.split(','))
+      names.insert(name.trimmed().toCaseFolded());
+    if (!names.contains(required)) continue;
+    if (pinned) pinnedIds.insert(h.id);
     hits.append(h);
   }
   if (useModel && !hits.isEmpty()) {
@@ -690,6 +696,12 @@ void MainWindow::renderLibrary() {
 }
 void MainWindow::drawCards() {
   clearLayout(grid);
+  auto order =
+      hasRanking && bySimilarity ? LibraryOrder::Similarity : dateOrder;
+  sortButton->setText(order == LibraryOrder::Similarity ? "По сходству"
+                      : order == LibraryOrder::Newest   ? "Сначала новые"
+                                                        : "Сначала старые");
+  orderHits(hits, pinnedIds, order);
   total->setText(QString::number(hits.size()));
   columns = listMode ? 1 : std::max(1, (width() - 110) / 310);
   for (int c = 0; c < std::max(columns, grid->columnCount()); ++c)
@@ -737,8 +749,7 @@ void MainWindow::drawCards() {
       tile->setAccessibleDescription(hint);
     }
     auto key = "pin/" + QString::number(h.id);
-    bool pinned =
-        QSettings(path + "/pins.ini", QSettings::IniFormat).value(key).toBool();
+    bool pinned = pinnedIds.contains(h.id);
     auto* pin = iconButton(pinned ? "pin-off" : "pin",
                            pinned ? "Открепить" : "Закрепить");
     pin->setCheckable(true);
@@ -767,10 +778,19 @@ void MainWindow::drawCards() {
 
     for (auto* l : tile->findChildren<QLabel*>())
       l->setAttribute(Qt::WA_TransparentForMouseEvents);
-    connect(pin, &QPushButton::clicked, this, [this, key, pinned] {
+    connect(pin, &QPushButton::clicked, this, [this, key, pinned, id = h.id] {
       QSettings(path + "/pins.ini", QSettings::IniFormat)
           .setValue(key, !pinned);
-      renderLibrary();
+      if (filter == -1) {
+        renderLibrary();
+        return;
+      }
+      if (pinned)
+        pinnedIds.remove(id);
+      else
+        pinnedIds.insert(id);
+      drawCards();
+      cards->verticalScrollBar()->setValue(0);
     });
     connect(tile, &QPushButton::clicked, this,
             [this, h] { showNote(h.id, h.block); });
@@ -806,7 +826,7 @@ void MainWindow::showNote(Id id, Id focus) {
   findBar->hide();
   findText->clear();
   title->setText(service.note->root.title);
-  tags->clear();
+
   refreshTags();
   pages->setCurrentWidget(canvas);
   buildCells(focus);

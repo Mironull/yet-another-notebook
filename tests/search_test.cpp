@@ -62,3 +62,30 @@ TEST(Search, LongFragment) {
   EXPECT_EQ(hits[0].block, 2);
 }
 }  // namespace blocknote
+namespace blocknote {
+TEST(Search, PinGroupsAndDates) {
+  QVector<Hit> rows = {{1, 0, {}, {}, {}, "2026-01-01T00:00:00Z", 0.9f},
+                       {2, 0, {}, {}, {}, "2026-02-01T00:00:00.100Z", 0.7f},
+                       {3, 0, {}, {}, {}, "2026-03-01T00:00:00Z", 0.8f},
+                       {4, 0, {}, {}, {}, "2026-01-01T00:00:00Z", 0.6f}};
+  auto ids = [&](LibraryOrder order) {
+    orderHits(rows, {1, 2}, order);
+    QList<Id> out;
+    for (auto h : rows) out << h.id;
+    return out;
+  };
+  EXPECT_EQ(ids(LibraryOrder::Newest), (QList<Id>{2, 1, 3, 4}));
+  EXPECT_EQ(ids(LibraryOrder::Oldest), (QList<Id>{1, 2, 4, 3}));
+  EXPECT_EQ(ids(LibraryOrder::Similarity), (QList<Id>{1, 2, 3, 4}));
+}
+TEST(Search, MissingAndEqualDates) {
+  QVector<Hit> rows = {{1, 0, {}, {}, {}, "2026-01-01T00:00:00Z"},
+                       {3, 0, {}, {}, {}, ""},
+                       {2, 0, {}, {}, {}, "2026-01-01T00:00:00Z"}};
+  for (auto order : {LibraryOrder::Newest, LibraryOrder::Oldest}) {
+    orderHits(rows, {}, order);
+    EXPECT_EQ(rows.first().id, 2);
+    EXPECT_EQ(rows.last().id, 3);
+  }
+}
+}  // namespace blocknote

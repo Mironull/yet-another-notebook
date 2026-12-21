@@ -50,7 +50,7 @@ set_tests_properties(blocknote PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen
 
 file(GLOB LUCIDE RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS icons/*.svg)
 foreach(target IN ITEMS notes-mvp editor_checks)
-  target_sources(${target} PRIVATE src/blocknote/Tags.cpp src/blocknote/Tabs.cpp src/blocknote/Attachments.cpp src/blocknote/Workspace.cpp src/blocknote/Icons.cpp src/blocknote/Theme.cpp)
+  target_sources(${target} PRIVATE include/blocknote/TagPicker.hpp src/blocknote/TagPicker.cpp src/blocknote/LibraryControls.cpp src/blocknote/Tags.cpp src/blocknote/Tabs.cpp src/blocknote/Attachments.cpp src/blocknote/Workspace.cpp src/blocknote/Icons.cpp src/blocknote/Theme.cpp)
   target_link_libraries(${target} PRIVATE Qt6::Svg)
   qt_add_resources(${target} lucide PREFIX "/" FILES ${LUCIDE} icons/LICENSE)
 endforeach()

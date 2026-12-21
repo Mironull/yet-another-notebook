@@ -4,6 +4,7 @@
 #include "blocknote/NotesEditor.hpp"
 #include "blocknote/PluginManager.hpp"
 #include "blocknote/Services.hpp"
+#include "blocknote/TagPicker.hpp"
 namespace blocknote {
 // Сходство лучшего фрагмента с запросом в процентах.
 QString similarityPercent(float value);
@@ -58,7 +59,19 @@ class MainWindow : public QMainWindow {
   void finishRanking();
   void cancelRanking(bool wait);
   void updateProvider();
-  QLineEdit *query, *title, *tags;
+  QLineEdit *query, *title;
+  QPushButton *tags, *sortButton;
+  TagPicker* picker;
+  QSet<Id> tagFilter, pinnedIds;
+  QHBoxLayout* filtersRow;
+  QWidget* activeFilters;
+  LibraryOrder dateOrder = LibraryOrder::Newest;
+  bool bySimilarity = true, hasRanking = false;
+  void setupLibraryControls(QHBoxLayout* line, QVBoxLayout* libraryLayout);
+  void refreshFilters();
+  void showPicker(QWidget* anchor, TagPicker::Mode mode);
+  QSet<Id> selectedTags(TagPicker::Mode mode) const;
+  void pickTag(Id id, TagPicker::Mode mode, bool creating);
   QLabel *status, *total;
   QGridLayout* grid;
   QVBoxLayout *cells, *outline;
@@ -72,7 +85,7 @@ class MainWindow : public QMainWindow {
   QWidget* tagRow;
   void setupTags();
   void refreshTags();
-  void commitTags();
+
   void editTag(Tag tag, QWidget* anchor);
   void refreshTabs();
   void saveTabs();

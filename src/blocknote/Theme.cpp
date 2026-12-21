@@ -96,7 +96,10 @@ void MainWindow::applyTheme(ThemeMode mode) {
     a->setIcon(lucide(a->property("lucide").toString()));
   }
   if (service.note) refreshTags();
-  if (pages->currentWidget() == library) drawCards();
+  if (pages->currentWidget() == library) {
+    refreshFilters();
+    drawCards();
+  }
   for (auto* h : findChildren<QSyntaxHighlighter*>()) h->rehighlight();
   for (auto* a : settingsMenu->actions()) {
     auto name = a->property("lucide").toString();
